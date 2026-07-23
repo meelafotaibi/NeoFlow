@@ -147,6 +147,7 @@ export function PlansPage() {
               onEdit={() => setEditingPlan(plan)}
               onDelete={() => deletePlan(plan.id)}
               onToggleCheckin={(date) => toggleDailyCheckin(plan.id, date)}
+              onUpdateProgress={(progress) => updatePlan(plan.id, { progress })}
             />
           ))}
         </div>
@@ -199,9 +200,10 @@ interface PlanCardProps {
   onEdit: () => void;
   onDelete: () => void;
   onToggleCheckin: (date: string) => void;
+  onUpdateProgress: (progress: number) => void;
 }
 
-function PlanCard({ plan, onEdit, onDelete, onToggleCheckin }: PlanCardProps) {
+function PlanCard({ plan, onEdit, onDelete, onToggleCheckin, onUpdateProgress }: PlanCardProps) {
   const last7Days = getLastNDays(7);
   const streak = getStreak(plan.dailyCheckins);
 
@@ -337,18 +339,45 @@ function PlanCard({ plan, onEdit, onDelete, onToggleCheckin }: PlanCardProps) {
         <CountdownDisplay deadline={plan.deadline} size="md" />
       </div>
 
-      {/* Progress */}
-      <div className="mt-4 flex items-center justify-between">
-        <div>
-          <p className="text-xs text-muted-foreground">Progress</p>
-          <p className="text-lg font-bold">{plan.progress}%</p>
+      {/* Progress Bar & Percentage Selector */}
+      <div className="mt-4 space-y-2">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs text-muted-foreground">Completion Progress</p>
+            <p className="text-lg font-bold">{plan.progress}%</p>
+          </div>
+          <ProgressRing
+            progress={plan.progress}
+            size={52}
+            strokeWidth={4}
+            color={progressColors[plan.category]}
+          />
         </div>
-        <ProgressRing
-          progress={plan.progress}
-          size={56}
-          strokeWidth={4}
-          color={progressColors[plan.category]}
-        />
+
+        {/* Visual Progress Bar Line */}
+        <div className="w-full h-2 bg-muted/40 rounded-full overflow-hidden border border-border/20">
+          <div
+            className="h-full bg-gradient-to-r from-primary via-secondary to-accent transition-all duration-300 rounded-full"
+            style={{ width: `${plan.progress}%` }}
+          />
+        </div>
+
+        {/* Interactive Percentage Quick Buttons */}
+        <div className="flex items-center justify-between gap-1 pt-1">
+          {[0, 25, 50, 75, 100].map((pct) => (
+            <button
+              key={pct}
+              onClick={() => onUpdateProgress(pct)}
+              className={`text-[10px] px-2 py-0.5 rounded font-mono font-bold transition-all ${
+                plan.progress === pct
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-muted/30 text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
+            >
+              {pct}%
+            </button>
+          ))}
+        </div>
       </div>
     </GlassCard>
   );

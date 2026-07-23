@@ -261,15 +261,15 @@ export function SmartFocusEngine() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold gradient-text">Neo AI Co-Pilot</h2>
+              <h2 className="text-lg font-bold gradient-text">NEXA AI</h2>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30 font-bold uppercase tracking-wider flex items-center gap-1">
                 <Bot className="h-3 w-3 text-primary animate-pulse" />
-                Active Engine
+                NEXA Engine
               </span>
             </div>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Cpu className="h-3 w-3 text-accent" />
-              Intelligent query understanding for Goals, Plans & Tasks
+              Powered by NEXA • Strategic Operations Partner for NeoFlow
             </p>
           </div>
         </div>
@@ -291,7 +291,7 @@ export function SmartFocusEngine() {
             value={userQuery}
             onChange={(e) => setUserQuery(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAiAsk()}
-            placeholder="Ask AI Co-Pilot anything or type any goal, project, or task..."
+            placeholder="Ask NEXA anything or plan a goal, project, or roadmap..."
             className="bg-muted/60 border-border/50 text-xs py-2 focus-visible:ring-1 focus-visible:ring-primary"
           />
           <Button
@@ -303,7 +303,7 @@ export function SmartFocusEngine() {
               <Sparkles className="h-4 w-4 animate-spin" />
             ) : (
               <>
-                <Send className="h-3.5 w-3.5 mr-1" /> Execute AI
+                <Send className="h-3.5 w-3.5 mr-1" /> Execute NEXA
               </>
             )}
           </Button>

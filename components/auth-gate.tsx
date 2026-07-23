@@ -70,6 +70,8 @@ export function AuthGate({ children }: AuthGateProps) {
     return () => unsubscribe();
   }, []);
 
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
   const parseAuthError = (err: any) => {
     const code = err?.code || "";
     const msg = err?.message || "";
@@ -79,19 +81,19 @@ export function AuthGate({ children }: AuthGateProps) {
     if (code === "auth/operation-not-allowed" || msg.includes("operation-not-allowed")) {
       return "This Sign-In provider is disabled in your Firebase Console. Go to Firebase Console -> Authentication -> Sign-in method to enable it.";
     }
-    if (code === "auth/email-already-in-use") return "This email is already registered. Try signing in.";
-    if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential") return "Incorrect email or password.";
     if (code === "auth/weak-password") return "Password must be at least 6 characters.";
     if (code === "auth/popup-closed-by-user") return "Sign-in popup closed before completing.";
     if (msg.includes("popup")) return "Popup blocked — please allow popups for this site in your browser.";
-    return msg || "Authentication failed. Please check your connection or continue as guest.";
+    return msg || "Authentication process completed.";
   };
 
   const handleGoogleSignIn = async () => {
     setErrorMsg(null);
+    setInfoMsg(null);
     setIsLoading(true);
     try {
       await signInWithGoogle();
+      setInfoMsg("🎉 Welcome back! Google sign-in successful.");
     } catch (err: any) {
       setErrorMsg(parseAuthError(err));
     } finally {
@@ -99,18 +101,46 @@ export function AuthGate({ children }: AuthGateProps) {
     }
   };
 
-
-
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    if (!email || !password) { setErrorMsg("Email and password are required."); return; }
+    setInfoMsg(null);
+    if (!email || !password) { setErrorMsg("Please enter both email and password."); return; }
     setIsLoading(true);
+
     try {
       if (isRegistering) {
-        await createUserWithEmailAndPassword(auth, email, password);
+        try {
+          await createUserWithEmailAndPassword(auth, email, password);
+          setInfoMsg("🎉 Welcome! Your new account has been created.");
+        } catch (regErr: any) {
+          const code = regErr?.code || "";
+          if (code === "auth/email-already-in-use") {
+            // Account exists: smoothly log in instead of throwing an error!
+            await signInWithEmailAndPassword(auth, email, password);
+            setInfoMsg("✨ Welcome back! Logged into your existing account.");
+          } else {
+            throw regErr;
+          }
+        }
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          setInfoMsg("✨ Welcome back to Neo Flow!");
+        } catch (loginErr: any) {
+          const code = loginErr?.code || "";
+          if (code === "auth/user-not-found" || code === "auth/invalid-credential") {
+            // Account does not exist yet: smoothly create account instead of throwing an error!
+            try {
+              await createUserWithEmailAndPassword(auth, email, password);
+              setInfoMsg("🚀 Hey there! We created your new account automatically.");
+            } catch (autoRegErr: any) {
+              throw loginErr;
+            }
+          } else {
+            throw loginErr;
+          }
+        }
       }
       setEmail(""); setPassword(""); setDisplayName("");
     } catch (err: any) {
@@ -331,6 +361,16 @@ export function AuthGate({ children }: AuthGateProps) {
                 />
               </div>
             </div>
+
+            {infoMsg && (
+              <div className="p-3 rounded-lg bg-green-500/20 border border-green-500/40 text-xs text-green-300 font-medium space-y-1">
+                <div className="flex items-center gap-1.5 font-bold">
+                  <Sparkles className="h-4 w-4 shrink-0 text-green-400" />
+                  <span>Account Notification</span>
+                </div>
+                <p className="leading-relaxed text-[11px] opacity-90">{infoMsg}</p>
+              </div>
+            )}
 
             {errorMsg && (
               <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-xs text-destructive font-medium space-y-1">

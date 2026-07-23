@@ -13,86 +13,51 @@ const geistMono = Geist_Mono({
   variable: "--font-mono",
 });
 
-const siteUrl = "https://neoflow-4df47.web.app";
-const siteTitle = "NeoFlow - Personal Productivity & Financial Dashboard";
-const siteDescription =
-  "NeoFlow is an open-source, ultra-fast personal life operating system and executive productivity dashboard with C++ calculation engine, habit tracking, financial forecasting, and AI co-pilot strategy.";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: {
-    default: siteTitle,
-    template: "%s | NeoFlow Dashboard",
-  },
-  description: siteDescription,
-  applicationName: "NeoFlow",
-  authors: [{ name: "Meelaf Otaibi", url: "https://github.com/meelafotaibi" }],
-  generator: "Next.js",
+  metadataBase: new URL("https://neoflow-dashboard.web.app"),
+  title: "NeoFlow - Personal Life Operating System",
+  description:
+    "A futuristic personal productivity dashboard for life organization, time control, financial awareness, and goal visualization.",
   keywords: [
     "NeoFlow",
-    "Personal Dashboard",
+    "Life OS",
     "Productivity Dashboard",
-    "C++ Analytics Engine",
-    "Financial Goals Tracker",
-    "Savings Simulator",
+    "Goal Tracker",
+    "NEXA AI",
+    "Financial Vault",
     "Habit Tracker",
-    "Task Priority Engine",
-    "Life Operating System",
-    "Next.js Productivity App",
-    "Firebase Dashboard",
-    "Open Source Dashboard",
+    "Task Manager",
   ],
-  creator: "Meelaf Otaibi",
-  publisher: "NeoFlow",
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
-  verification: {
-    google: "J6CDVGqvcyKHbjyS0hYffxNkvoQm8Jop19pjygbvwUM",
-  },
-  alternates: {
-    canonical: siteUrl,
-  },
+  authors: [{ name: "NeoFlow Team" }],
+  creator: "NeoFlow",
   openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: siteUrl,
-    title: siteTitle,
-    description: siteDescription,
+    title: "NeoFlow - Personal Life Operating System",
+    description:
+      "Track goals, master habits, optimize finances, and execute daily with NEXA AI.",
+    url: "https://neoflow-dashboard.web.app",
     siteName: "NeoFlow",
     images: [
       {
-        url: `${siteUrl}/icon.png?v=2`,
-        width: 800,
-        height: 800,
-        alt: "NeoFlow Personal Productivity Dashboard Logo",
+        url: "/icon.png",
+        width: 512,
+        height: 512,
+        alt: "NeoFlow Logo",
       },
     ],
+    locale: "en_US",
+    type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: siteTitle,
-    description: siteDescription,
-    images: [`${siteUrl}/icon.png?v=2`],
-    creator: "@meelafotaibi",
+    title: "NeoFlow - Personal Life Operating System",
+    description:
+      "Track goals, master habits, optimize finances, and execute daily with NEXA AI.",
+    images: ["/icon.png"],
   },
   icons: {
-    icon: [
-      { url: "/icon.png?v=2", type: "image/png" },
-      { url: "/favicon.ico?v=2", type: "image/x-icon" },
-      { url: "/icon-dark-32x32.png?v=2", media: "(prefers-color-scheme: dark)" },
-      { url: "/icon-light-32x32.png?v=2", media: "(prefers-color-scheme: light)" },
-    ],
-    shortcut: "/favicon.ico?v=2",
-    apple: "/apple-icon.png?v=2",
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
   },
 };
 
@@ -100,26 +65,6 @@ export const viewport: Viewport = {
   themeColor: "#0B1220",
   width: "device-width",
   initialScale: 1,
-};
-
-const jsonLdData = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "NeoFlow",
-  url: siteUrl,
-  description: siteDescription,
-  applicationCategory: "ProductivityApplication",
-  operatingSystem: "All",
-  author: {
-    "@type": "Person",
-    name: "Meelaf Otaibi",
-    url: "https://github.com/meelafotaibi",
-  },
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
 };
 
 export default function RootLayout({
@@ -130,22 +75,8 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <head>
-        <meta name="google-site-verification" content="J6CDVGqvcyKHbjyS0hYffxNkvoQm8Jop19pjygbvwUM" />
-        <link rel="icon" type="image/png" href="/icon.png?v=2" />
-        <link rel="shortcut icon" href="/favicon.ico?v=2" />
-        <link rel="apple-touch-icon" href="/apple-icon.png?v=2" />
-
-        {/* Performance Preconnects for Lighthouse Optimization */}
-        <link rel="preconnect" href="https://neoflow-4df47.firebaseapp.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://securetoken.googleapis.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://neoflow-4df47.firebaseapp.com" />
-        <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
-
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdData) }}
-        />
+        <link rel="icon" href="/icon.png" sizes="any" />
+        <link rel="apple-touch-icon" href="/icon.png" />
       </head>
       <body
         className={`${inter.variable} ${geistMono.variable} font-sans antialiased bg-background`}
