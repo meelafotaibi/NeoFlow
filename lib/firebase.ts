@@ -69,8 +69,7 @@ export async function saveUserData(uid: string, data: object) {
   try {
     await setDoc(
       doc(db, "users", uid),
-      { data, updatedAt: serverTimestamp() },
-      { merge: true }
+      { data, updatedAt: serverTimestamp() }
     );
   } catch (e) {
     console.warn("Firestore save failed, data is preserved in localStorage:", e);

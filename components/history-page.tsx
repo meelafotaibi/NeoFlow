@@ -21,6 +21,9 @@ import {
   ShoppingBag,
   RotateCcw,
   Check,
+  Trash2,
+  Minimize2,
+  Maximize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -29,10 +32,18 @@ import { Input } from "@/components/ui/input";
 type ArchiveTab = "all" | "tasks" | "plans" | "goals" | "ledger";
 
 export function HistoryPage() {
-  const { tasks = [], plans = [], financialGoals = [], transactions = [] } = useNeoFlow();
+  const {
+    tasks = [],
+    plans = [],
+    financialGoals = [],
+    transactions = [],
+    deleteTransaction,
+    clearAllTransactions,
+  } = useNeoFlow();
   const [activeTab, setActiveTab] = useState<ArchiveTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isLedgerExpanded, setIsLedgerExpanded] = useState(false);
+  const [isLedgerMinimized, setIsLedgerMinimized] = useState(false);
 
   const safeTransactions = useMemo(() => transactions || [], [transactions]);
   const safeTasks = useMemo(() => tasks || [], [tasks]);
@@ -341,95 +352,123 @@ export function HistoryPage() {
         </div>
       )}
 
-      {/* Tab 4: Financial Transaction Ledger Section (Expandable for 100+ deposits) */}
+      {/* Tab 4: Financial Transaction Ledger Section (Expandable & Minimizable) */}
       {(activeTab === "all" || activeTab === "ledger") && (
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
               <Wallet className="h-5 w-5 text-accent" />
-              Financial Transaction History ({filteredTransactions.length})
-            </h2>
+              <h2 className="text-lg font-bold text-foreground">
+                Financial Transaction History ({filteredTransactions.length})
+              </h2>
+            </div>
 
-            {filteredTransactions.length > 5 && (
+            <div className="flex items-center gap-2">
+              {/* Minimize/Expand Toggle */}
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setIsLedgerExpanded(!isLedgerExpanded)}
-                className="text-xs border-accent/40 text-accent hover:bg-accent/20 font-bold"
+                onClick={() => setIsLedgerMinimized(!isLedgerMinimized)}
+                className="text-xs border-border/50 text-muted-foreground hover:text-foreground font-semibold"
               >
-                {isLedgerExpanded ? (
+                {isLedgerMinimized ? (
                   <>
-                    <ChevronUp className="h-3.5 w-3.5 mr-1" /> Collapse Ledger
+                    <Maximize2 className="h-3.5 w-3.5 mr-1 text-accent" /> Expand Section
                   </>
                 ) : (
                   <>
-                    <ChevronDown className="h-3.5 w-3.5 mr-1" /> Expand All ({filteredTransactions.length} Records)
+                    <Minimize2 className="h-3.5 w-3.5 mr-1" /> Minimize Section
                   </>
                 )}
               </Button>
-            )}
+
+              {/* Clear History Button */}
+              {filteredTransactions.length > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => clearAllTransactions()}
+                  className="text-xs text-destructive hover:bg-destructive/20 font-bold flex items-center gap-1"
+                  title="Permanently clear transaction history"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Clear History
+                </Button>
+              )}
+            </div>
           </div>
 
-          {filteredTransactions.length > 0 ? (
-            <GlassCard className="p-3 border border-border/40 space-y-2">
-              <div
-                className={cn(
-                  "space-y-1.5 transition-all duration-300",
-                  isLedgerExpanded ? "max-h-[500px] overflow-y-auto pr-1" : "max-h-64 overflow-y-auto pr-1"
-                )}
-              >
-                {(isLedgerExpanded ? filteredTransactions : filteredTransactions.slice(0, 5)).map((tx) => {
-                  const info = typeBadges[tx.type] || typeBadges.deposit;
-                  const Icon = info.icon;
-                  const isPositive = tx.type === "deposit" || tx.type === "refund";
+          {!isLedgerMinimized && (
+            filteredTransactions.length > 0 ? (
+              <GlassCard className="p-3 border border-border/40 space-y-2">
+                <div
+                  className={cn(
+                    "space-y-1.5 transition-all duration-300",
+                    isLedgerExpanded ? "max-h-[500px] overflow-y-auto pr-1" : "max-h-64 overflow-y-auto pr-1"
+                  )}
+                >
+                  {(isLedgerExpanded ? filteredTransactions : filteredTransactions.slice(0, 5)).map((tx) => {
+                    const info = typeBadges[tx.type] || typeBadges.deposit;
+                    const Icon = info.icon;
+                    const isPositive = tx.type === "deposit" || tx.type === "refund";
 
-                  return (
-                    <div
-                      key={tx.id}
-                      className="glass p-2.5 rounded-lg flex items-center justify-between border border-border/30 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className={cn("p-1.5 rounded-lg border shrink-0", info.color)}>
-                          <Icon className="h-3.5 w-3.5" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-medium text-foreground truncate">{tx.description}</p>
-                          <p className="text-[10px] text-muted-foreground font-mono">
-                            {new Date(tx.createdAt).toLocaleString()}
-                          </p>
-                        </div>
-                      </div>
-
+                    return (
                       <div
-                        className={cn(
-                          "font-mono font-bold text-xs shrink-0 ml-2 flex items-center",
-                          isPositive ? "text-green-400" : "text-foreground"
-                        )}
+                        key={tx.id}
+                        className="glass p-2.5 rounded-lg flex items-center justify-between border border-border/30 text-xs group"
                       >
-                        {isPositive ? "+" : "-"}
-                        <CurrencySymbol className="h-[0.85em] mx-0.5" />
-                        {formatCurrency(tx.amount)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className={cn("p-1.5 rounded-lg border shrink-0", info.color)}>
+                            <Icon className="h-3.5 w-3.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground truncate">{tx.description}</p>
+                            <p className="text-[10px] text-muted-foreground font-mono">
+                              {new Date(tx.createdAt).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
 
-              {!isLedgerExpanded && filteredTransactions.length > 5 && (
-                <div className="pt-2 text-center border-t border-border/30">
-                  <button
-                    onClick={() => setIsLedgerExpanded(true)}
-                    className="text-xs text-accent font-bold hover:underline inline-flex items-center gap-1"
-                  >
-                    View all {filteredTransactions.length} transactions <ChevronDown className="h-3 w-3" />
-                  </button>
+                        <div className="flex items-center gap-2 shrink-0 ml-2">
+                          <div
+                            className={cn(
+                              "font-mono font-bold text-xs flex items-center",
+                              isPositive ? "text-green-400" : "text-foreground"
+                            )}
+                          >
+                            {isPositive ? "+" : "-"}
+                            <CurrencySymbol className="h-[0.85em] mx-0.5" />
+                            {formatCurrency(tx.amount)}
+                          </div>
+                          <button
+                            onClick={() => deleteTransaction(tx.id)}
+                            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all p-1"
+                            title="Delete transaction"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              )}
-            </GlassCard>
-          ) : (
-            <GlassCard className="text-center py-8 text-xs text-muted-foreground">
-              No transaction history recorded yet.
-            </GlassCard>
+
+                {!isLedgerExpanded && filteredTransactions.length > 5 && (
+                  <div className="pt-2 text-center border-t border-border/30">
+                    <button
+                      onClick={() => setIsLedgerExpanded(true)}
+                      className="text-xs text-accent font-bold hover:underline inline-flex items-center gap-1"
+                    >
+                      View all {filteredTransactions.length} transactions <ChevronDown className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
+              </GlassCard>
+            ) : (
+              <GlassCard className="text-center py-8 text-xs text-muted-foreground">
+                No transaction history recorded yet.
+              </GlassCard>
+            )
           )}
         </div>
       )}
