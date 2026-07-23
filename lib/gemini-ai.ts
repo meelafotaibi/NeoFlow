@@ -348,40 +348,97 @@ export async function fetchGeminiAiAdvice(
     };
   }
 
-  // Default intelligent response
+  // 5. ALGORITHMS / COMPUTER SCIENCE / CODING / PLANS / ROADMAPS
+  const isPlanOrRoadmap =
+    q.includes("plan") ||
+    q.includes("roadmap") ||
+    q.includes("algorithm") ||
+    q.includes("mastering") ||
+    q.includes("master") ||
+    q.includes("learn") ||
+    q.includes("study") ||
+    q.includes("coding") ||
+    q.includes("course") ||
+    q.includes("guide");
+
+  if (isPlanOrRoadmap) {
+    const rawTitle = userQuery.replace(/make a plan for/gi, "").replace(/plan for/gi, "").trim();
+    const cleanTitle = rawTitle ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1) : "Master Algorithms & Problem Solving";
+    const planTitle = cleanTitle.toLowerCase().includes("plan") ? cleanTitle : `Roadmap: ${cleanTitle}`;
+
+    return {
+      type: "Strategic Execution Roadmap",
+      headline: `Strategic Plan: "${cleanTitle}"`,
+      mathAnswer: `Structured 30-day mastery roadmap divided into 4 sequential execution phases with daily check-ins.`,
+      suggestedType: "multi",
+      suggestedTitle: planTitle,
+      suggestedDescription: `Comprehensive 30-day plan to master ${cleanTitle} with milestone tracking`,
+      category: "skill",
+      impactScore: "+40% Skill Growth",
+      actionSteps: [
+        `Phase 1 (Days 1-7): Foundations, Big-O Notation & Data Structures (Arrays, Trees, Graphs).`,
+        `Phase 2 (Days 8-18): Core Algorithms (Recursion, Sorting, Dynamic Programming, Greedy).`,
+        `Phase 3 (Days 19-30): Problem-Solving Sprints, Mock Interviews & System Application.`,
+      ],
+      suggestedPlan: {
+        title: planTitle,
+        category: "skill",
+        description: `Comprehensive 30-day plan for ${cleanTitle}`,
+        deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
+        suggestedSubtasks: [
+          "Phase 1: Big-O analysis & core data structures",
+          "Phase 2: Dynamic programming & graph traversals",
+          "Phase 3: Solve 20 medium LeetCode/HackerRank problems",
+          "Phase 4: Complete mock technical interview sprint",
+        ],
+      },
+      suggestedTask: {
+        title: `Kickoff: ${cleanTitle}`,
+        priority: "high",
+        status: "in-progress",
+        deadline: new Date(Date.now() + 86400000).toISOString(),
+        subtasks: [
+          "Set up daily study schedule & focus timer",
+          "Review initial syllabus and problem repository",
+          "Complete Day 1 practice session",
+        ],
+      },
+    };
+  }
+
+  // Default intelligent fallback response
   const isHabitLike = q.includes("everyday") || q.includes("daily") || q.includes("habit") ||
     q.includes("routine") || q.includes("always") || q.includes("consistent");
 
-  const suggestedType: "plan" | "task" = isHabitLike ? "plan" : "task";
   const title = userQuery.trim().charAt(0).toUpperCase() + userQuery.trim().slice(1);
 
   return {
-    type: suggestedType === "plan" ? "Habit & Routine Plan" : "Actionable Task",
+    type: "Intelligent Execution Proposal",
     headline: `AI Strategy for "${title}"`,
-    suggestedType,
+    suggestedType: "multi",
     suggestedTitle: title,
     suggestedDescription: `Structured execution approach for: ${title}`,
-    category: suggestedType === "plan" ? "life" : undefined,
+    category: "life",
     priority: "high",
     actionSteps: [
-      `AI analyzed prompt intent for "${title}".`,
-      `Automatically created and added to your dashboard.`,
-      `Start a 25-minute Focus Sprint immediately to begin execution.`,
+      `Phase 1: Initial setup and requirement analysis for "${title}".`,
+      `Phase 2: Core execution and progress tracking on your dashboard.`,
+      `Phase 3: Final review and completion verification.`,
     ],
-    impactScore: "+25% Speed",
-    suggestedTask: suggestedType === "task" ? {
+    impactScore: "+25% Output",
+    suggestedTask: {
       title,
       priority: "high",
       status: "todo",
       deadline: new Date(Date.now() + 86400000).toISOString(),
-      subtasks: ["Execute step 1", "Complete task"],
-    } : undefined,
-    suggestedPlan: suggestedType === "plan" ? {
-      title,
+      subtasks: ["Initial setup & research", "Execute core steps", "Verify completion"],
+    },
+    suggestedPlan: {
+      title: `Plan: ${title}`,
       category: "life",
-      description: `Structured plan for ${title}`,
+      description: `Structured 30-day plan for ${title}`,
       deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
-      suggestedSubtasks: ["Phase 1 kickoff", "Milestone 1"],
-    } : undefined,
+      suggestedSubtasks: ["Phase 1 kickoff", "Milestone 1 check-in", "Final milestone completion"],
+    },
   };
 }
