@@ -55,7 +55,7 @@ function cleanItemTitle(raw: string): string {
   let cleaned = raw
     .replace(/for\s+\$?\d+[\d,.]*\s*(sar|usd|riyal|riyals)?/gi, "")
     .replace(/\$?\d+[\d,.]*\s*(sar|usd|riyal|riyals)?/gi, "")
-    .replace(/\b(i\s+want|wanna|buy|get|purchase|a|an|the|make|build|plan|how\s+to|lets)\b/gi, "")
+    .replace(/\b(i\s+want\s+to|i\s+want|wanna|buy|purchase|get|order|subscribe|make|build|plan|how\s+to|lets)\b/gi, "")
     .trim();
   if (!cleaned) cleaned = raw.trim();
   return cleaned
@@ -93,6 +93,12 @@ export async function fetchGeminiAiAdvice(
   "impactScore": "+40% Growth",
   "suggestedType": "multi",
   "suggestedTitle": "Title",
+  "suggestedGoal": {
+    "name": "Goal item name",
+    "price": 150,
+    "currency": "USD",
+    "imageUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80"
+  },
   "suggestedPlan": {
     "title": "Plan title",
     "category": "skill",
@@ -188,48 +194,95 @@ export async function fetchGeminiAiAdvice(
     };
   }
 
-  // 2. TECH HARDWARE, PHONES & PURCHASES WITH PRICE
-  const isTechOrItem =
-    q.includes("iphone") || q.includes("macbook") || q.includes("gpu") || q.includes("5090") ||
-    q.includes("ipad") || q.includes("laptop") || q.includes("camera") || q.includes("car") ||
-    (extractedPrice > 0 && extractedPrice < 1000000);
+  // 2. PURCHASES, GROCERIES, SHOPPING & TECH ITEMS
+  const isPurchaseOrShopping =
+    q.includes("buy") ||
+    q.includes("purchase") ||
+    q.includes("groceries") ||
+    q.includes("grocery") ||
+    q.includes("shopping") ||
+    q.includes("get") ||
+    q.includes("order") ||
+    q.includes("subscribe") ||
+    q.includes("ticket") ||
+    q.includes("iphone") ||
+    q.includes("macbook") ||
+    q.includes("gpu") ||
+    q.includes("5090") ||
+    q.includes("ipad") ||
+    q.includes("laptop") ||
+    q.includes("camera") ||
+    q.includes("car") ||
+    q.includes("clothes") ||
+    q.includes("shoes") ||
+    q.includes("food") ||
+    q.includes("supermarket") ||
+    extractedPrice > 0;
 
-  if (isTechOrItem) {
-    const targetPrice = extractedPrice > 0 ? extractedPrice : 2499;
-    const itemName = cleanItemTitle(userQuery);
+  if (isPurchaseOrShopping) {
+    const itemName = cleanItemTitle(userQuery) || "Purchases & Groceries";
+    let defaultPrice = 150; // Default groceries/shopping estimate
+    let imgUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80"; // Groceries default
+
+    if (q.includes("groceries") || q.includes("food") || q.includes("supermarket")) {
+      defaultPrice = 150;
+      imgUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80";
+    } else if (q.includes("iphone") || q.includes("phone")) {
+      defaultPrice = 1200;
+      imgUrl = "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=80";
+    } else if (q.includes("mac") || q.includes("laptop") || q.includes("gpu")) {
+      defaultPrice = 2500;
+      imgUrl = "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=80";
+    } else if (q.includes("car")) {
+      defaultPrice = 35000;
+      imgUrl = "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=80";
+    } else if (q.includes("clothes") || q.includes("shoes") || q.includes("shopping")) {
+      defaultPrice = 250;
+      imgUrl = "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1200&q=80";
+    }
+
+    const targetPrice = extractedPrice > 0 ? extractedPrice : defaultPrice;
     const monthsNeeded = monthlyRate > 0 ? Math.ceil(Math.max(0, targetPrice - contextData.savedAmount) / monthlyRate) : 1;
 
     return {
-      type: "Financial Upgrade Strategy",
+      type: "Financial Goal & Purchase Strategy",
       headline: `Purchase Target: ${itemName} (${targetPrice.toLocaleString()} ${currency})`,
-      mathAnswer: `Cost: ${targetPrice.toLocaleString()} ${currency}. Requires ~${monthsNeeded} month${monthsNeeded !== 1 ? "s" : ""} at current savings rate ($${monthlyRate}/mo).`,
+      mathAnswer: `Item budget: ${targetPrice.toLocaleString()} ${currency}. Saved balance available: $${contextData.savedAmount.toLocaleString()}. You can add this directly as a Financial Goal, Active Plan, or Task below!`,
       suggestedType: "multi",
       suggestedTitle: itemName,
       actionSteps: [
-        `Option 1: Add ${itemName} to your Financial Goals board.`,
-        `Option 2: Create a dedicated 60-day savings allocation plan.`,
-        `Option 3: Create a priority purchase reminder task.`,
+        `Option 1: Click "+ Add as Financial Goal" to track ${itemName} (${targetPrice.toLocaleString()} ${currency}) on your finance board.`,
+        `Option 2: Click "+ Add as Active Plan" for a structured purchase budget plan.`,
+        `Option 3: Click "+ Add as Priority Task" to set a quick buy reminder task.`,
       ],
-      impactScore: `${monthsNeeded}mo Savings`,
+      impactScore: `${targetPrice.toLocaleString()} ${currency} Target`,
       suggestedGoal: {
         name: itemName,
         price: targetPrice,
         currency,
-        imageUrl: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=80",
+        imageUrl: imgUrl,
       },
       suggestedPlan: {
-        title: `${itemName} Savings Plan`,
+        title: `${itemName} Budget & Allocation Plan`,
         category: "life",
-        description: `Savings allocation plan for ${itemName}`,
-        deadline: new Date(Date.now() + 60 * 86400000).toISOString(),
-        suggestedSubtasks: ["Set aside monthly budget", "Track store availability"],
+        description: `Paced budget & purchase plan for ${itemName}`,
+        deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
+        suggestedSubtasks: [
+          `Set aside ${targetPrice.toLocaleString()} ${currency} from monthly budget`,
+          "Compare retailer prices & check discounts",
+          "Confirm purchase & verify wallet receipt",
+        ],
       },
       suggestedTask: {
         title: `Buy ${itemName}`,
         priority: "high",
         status: "todo",
         deadline: new Date(Date.now() + 7 * 86400000).toISOString(),
-        subtasks: ["Check authorized store stock", "Verify wallet balance"],
+        subtasks: [
+          "Create items shopping checklist",
+          "Verify wallet balance & store availability",
+          "Complete purchase transaction",
+        ],
       },
     };
   }
@@ -509,52 +562,49 @@ export async function fetchGeminiAiAdvice(
     };
   }
 
-  // 10. E-COMMERCE & WEBSITES
-  if (q.includes("amazon") || q.includes("website") || q.includes("store") || q.includes("app") || q.includes("e-commerce")) {
-    const rawTitle = userQuery.replace(/make a plan for/gi, "").replace(/plan for/gi, "").trim();
-    const cleanTitle = rawTitle ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1) : "E-Commerce Platform";
-
+  // 10. ALGORITHMS / COMPUTER SCIENCE
+  if (q.includes("algorithm") || q.includes("algorithms") || q.includes("leetcode") || q.includes("dsa") || q.includes("big-o")) {
     return {
-      type: "Web & Product Engineering Roadmap",
-      headline: `Engineering Plan: "${cleanTitle}"`,
-      mathAnswer: `Comprehensive 30-day web development plan covering UI/UX wireframes, database architecture, payment gateways, and cloud deployment.`,
+      type: "Data Structures & Algorithms Roadmap",
+      headline: "Algorithmic Mastery Roadmap",
+      mathAnswer: "Structured 30-day algorithm mastery plan focused on Big-O analysis, core data structures, dynamic programming, and technical interviews.",
       suggestedType: "multi",
-      suggestedTitle: `Build ${cleanTitle}`,
-      suggestedDescription: `Full-stack engineering plan for ${cleanTitle}`,
+      suggestedTitle: "Master Data Structures & Algorithms",
+      suggestedDescription: "30-day intensive DSA & LeetCode problem solving roadmap",
       category: "skill",
-      impactScore: "+50% Dev Velocity",
+      impactScore: "+40% Problem Solving",
       actionSteps: [
-        `Phase 1 (Days 1-7): UI/UX Wireframes, Database Schema (Products, Users, Cart) & Authentication.`,
-        `Phase 2 (Days 8-20): Product Catalog, Filtering, Shopping Cart & Checkout System.`,
-        `Phase 3 (Days 21-30): Payment Gateway Integration (Stripe/PayPal), Admin Panel & Cloud Deployment.`,
+        "Phase 1 (Days 1-7): Big-O Space/Time Complexity, Arrays, Hash Tables & Linked Lists.",
+        "Phase 2 (Days 8-18): Binary Trees, Graphs, Dynamic Programming & Backtracking.",
+        "Phase 3 (Days 19-30): LeetCode Medium/Hard Sprints & Timed Mock Technical Interviews.",
       ],
       suggestedPlan: {
-        title: `Build ${cleanTitle}`,
+        title: "Master Data Structures & Algorithms",
         category: "skill",
-        description: `Full-stack 30-day engineering plan for ${cleanTitle}`,
+        description: "30-day DSA roadmap for technical interview readiness",
         deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
         suggestedSubtasks: [
-          "Phase 1: Wireframes, database schema & auth system",
-          "Phase 2: Product catalog, cart & checkout UI",
-          "Phase 3: Stripe payment integration & order API",
-          "Phase 4: Deploy to Vercel/AWS & test load capacity",
+          "Week 1: Big-O analysis & core data structures",
+          "Week 2: Graph traversals (BFS/DFS) & Binary Search",
+          "Week 3: Dynamic Programming patterns & Greedy algorithms",
+          "Week 4: Complete 20 Medium LeetCode problems & mock interview",
         ],
       },
       suggestedTask: {
-        title: `Setup Repository for ${cleanTitle}`,
+        title: "Kickoff DSA Study Sprint",
         priority: "high",
         status: "in-progress",
         deadline: new Date(Date.now() + 86400000).toISOString(),
         subtasks: [
-          "Initialize Next.js repository & Tailwind CSS setup",
-          "Design database schema for products & orders",
-          "Set up environment variables & Firebase Auth",
+          "Review Big-O cheat sheet & space/time complexity",
+          "Solve 3 array & hash table practice problems",
+          "Set up daily 45-min LeetCode focus timer",
         ],
       },
     };
   }
 
-  // 11. DYNAMIC GENERAL FALLBACK FOR ANY OTHER CUSTOM USER QUERY
+  // 11. DYNAMIC GENERAL FALLBACK FOR ANY OTHER CUSTOM USER QUERY (INCLUDES FINANCIAL GOAL PROPOSAL!)
   const rawClean = userQuery
     .replace(/make a plan for/gi, "")
     .replace(/make a plan/gi, "")
@@ -579,6 +629,12 @@ export async function fetchGeminiAiAdvice(
       `Phase 2 (Days 8-20): Focused Execution, Milestone Sprints & Daily Progress Tracking.`,
       `Phase 3 (Days 21-30): Refinement, Self-Assessment & Final Goal Accomplishment.`,
     ],
+    suggestedGoal: {
+      name: topicTitle,
+      price: extractedPrice > 0 ? extractedPrice : 150,
+      currency,
+      imageUrl: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&q=80",
+    },
     suggestedPlan: {
       title: topicTitle,
       category: "skill",
