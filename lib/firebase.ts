@@ -61,18 +61,34 @@ export async function logoutUser() {
 }
 
 /**
+ * Recursively strips `undefined` values from any object/array before writing to Firestore.
+ * Firestore throws an error if any nested field is `undefined` (e.g., `dailyCheckins: undefined` or `imageUrl: undefined`).
+ */
+export function sanitizeForFirestore<T>(obj: T): T {
+  if (obj === null || obj === undefined) return obj;
+  try {
+    return JSON.parse(JSON.stringify(obj));
+  } catch {
+    return obj;
+  }
+}
+
+/**
  * Save plain store data to Firestore (NO encryption — Firestore has server-side security rules).
  * Only the plain store fields are saved so snapshots can be read back cleanly.
  */
-export async function saveUserData(uid: string, data: object) {
-  if (!db) return;
+export async function saveUserData(uid: string, data: object): Promise<boolean> {
+  if (!db) return false;
   try {
+    const cleanData = sanitizeForFirestore(data);
     await setDoc(
       doc(db, "users", uid),
-      { data, updatedAt: serverTimestamp() }
+      { data: cleanData, updatedAt: serverTimestamp(), clientUpdatedAt: Date.now() }
     );
+    return true;
   } catch (e) {
     console.warn("Firestore save failed, data is preserved in localStorage:", e);
+    return false;
   }
 }
 

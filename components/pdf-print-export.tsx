@@ -1,12 +1,13 @@
 "use client";
 
 import { useNeoFlow } from "@/lib/store";
+import { useLanguage } from "@/lib/translations";
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
-import { formatCurrency } from "@/lib/countdown";
 
 export function PdfPrintExport() {
   const { plans, tasks, financialGoals, savedAmount, transactions } = useNeoFlow();
+  const { tr } = useLanguage();
 
   const handlePrintPdf = () => {
     const printWindow = window.open("", "_blank");
@@ -345,7 +346,7 @@ export function PdfPrintExport() {
       className="border-border/50 hover:bg-muted/50 text-xs font-semibold"
     >
       <Printer className="h-3.5 w-3.5 mr-1.5" />
-      Print PDF Report
+      {tr("action_print_pdf", "Print PDF Report")}
     </Button>
   );
 }

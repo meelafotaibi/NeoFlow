@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { NeoFlowProvider } from "@/lib/store";
+import { useLanguage } from "@/lib/translations";
 import { Sidebar, type NavItem } from "@/components/sidebar";
 import { Dashboard } from "@/components/dashboard";
 import { PlansPage } from "@/components/plans-page";
@@ -9,14 +10,17 @@ import { TasksPage } from "@/components/tasks-page";
 import { FinancePage } from "@/components/finance-page";
 import { AnalyticsPage } from "@/components/analytics-page";
 import { HistoryPage } from "@/components/history-page";
+import { SettingsPage } from "@/components/settings-page";
 import { LandingPage } from "@/components/landing-page";
 import { AuthGate } from "@/components/auth-gate";
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
+import { cn } from "@/lib/utils";
 
 function NeoFlowApp() {
   const [viewMode, setViewMode] = useState<"landing" | "app" | "auth">("app");
   const [activeNav, setActiveNav] = useState<NavItem>("dashboard");
+  const { isRtl } = useLanguage();
 
   useEffect(() => {
     const savedGuest = localStorage.getItem("neoflow-guest-session");
@@ -40,7 +44,17 @@ function NeoFlowApp() {
   }, []);
 
   const handleNavigate = (item: NavItem | string) => {
-    if (["dashboard", "plans", "tasks", "finance", "analytics", "history"].includes(item)) {
+    if (
+      [
+        "dashboard",
+        "plans",
+        "tasks",
+        "finance",
+        "analytics",
+        "history",
+        "settings",
+      ].includes(item)
+    ) {
       setActiveNav(item as NavItem);
       setViewMode("app");
     }
@@ -65,7 +79,7 @@ function NeoFlowApp() {
   }
 
   return (
-    <AuthGate>
+    <AuthGate onOpenSettings={() => handleNavigate("settings")}>
       <div className="min-h-screen bg-background">
         {/* Background gradient effects */}
         <div className="fixed inset-0 overflow-hidden pointer-events-none">
@@ -76,7 +90,12 @@ function NeoFlowApp() {
 
         <Sidebar activeItem={activeNav} onNavigate={handleNavigate} />
 
-        <main className="lg:pl-64 min-h-screen">
+        <main
+          className={cn(
+            "min-h-screen transition-all duration-300",
+            isRtl ? "lg:pr-64" : "lg:pl-64"
+          )}
+        >
           <div className="p-4 pt-16 lg:pt-6 lg:p-6 max-w-7xl mx-auto">
             <div className="page-transition">
               {activeNav === "dashboard" && <Dashboard onNavigate={handleNavigate} />}
@@ -85,6 +104,7 @@ function NeoFlowApp() {
               {activeNav === "finance" && <FinancePage />}
               {activeNav === "analytics" && <AnalyticsPage />}
               {activeNav === "history" && <HistoryPage />}
+              {activeNav === "settings" && <SettingsPage />}
             </div>
           </div>
         </main>

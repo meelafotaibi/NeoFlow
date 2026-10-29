@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useNeoFlow } from "@/lib/store";
+import { useLanguage } from "@/lib/translations";
 import { GlassCard } from "@/components/glass-card";
 import { ProgressRing } from "@/components/progress-ring";
 import { Button } from "@/components/ui/button";
@@ -38,6 +39,8 @@ export function FinancePage() {
   const {
     financialGoals,
     savedAmount,
+    currency,
+    setCurrency,
     addFinancialGoal,
     updateFinancialGoal,
     deleteFinancialGoal,
@@ -46,7 +49,8 @@ export function FinancePage() {
     updateSavedAmount,
     addToSavings,
   } = useNeoFlow();
-  
+  const { lang, tr, tx } = useLanguage();
+
   const [isAddGoalOpen, setIsAddGoalOpen] = useState(false);
   const [isAddSavingsOpen, setIsAddSavingsOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<FinancialGoal | null>(null);
@@ -56,8 +60,7 @@ export function FinancePage() {
   const purchasedGoals = financialGoals.filter((g) => g.isPurchased);
 
   const totalGoalCost = activeGoals.reduce((sum, g) => sum + g.price, 0);
-  const overallProgress = totalGoalCost > 0 ? (savedAmount / totalGoalCost) * 100 : 0;
-  
+
   // Calculate how many active goals can be afforded cumulatively (waterfall by price)
   const sortedGoals = [...activeGoals].sort((a, b) => a.price - b.price);
   let cumulativeCost = 0;
@@ -85,29 +88,69 @@ export function FinancePage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold gradient-text">Finance</h1>
+          <h1 className="text-3xl font-bold gradient-text">
+            {tr("finance_title", "Finance")}
+          </h1>
           <p className="text-muted-foreground mt-1">
-            Track your savings and financial goals
+            {tr("finance_subtitle", "Track your savings and financial goals")}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap items-center">
+          {/* SAR / USD Currency Switcher */}
+          <div className="flex items-center gap-1 bg-muted/40 p-1 rounded-lg border border-border/50">
+            <button
+              type="button"
+              onClick={() => setCurrency("SAR")}
+              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all font-mono ${
+                currency === "SAR"
+                  ? "bg-accent text-accent-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              ﷼ SAR
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrency("USD")}
+              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all font-mono ${
+                currency === "USD"
+                  ? "bg-accent text-accent-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              $ USD
+            </button>
+          </div>
           <Dialog open={isAddSavingsOpen} onOpenChange={setIsAddSavingsOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" className="border-accent/50 text-accent hover:bg-accent/20">
+              <Button
+                variant="outline"
+                className="border-accent/50 text-accent hover:bg-accent/20"
+              >
                 <Wallet className="h-4 w-4 mr-2" />
-                Add Savings
+                {tx("Add Savings", "إضافة مدخرات")}
               </Button>
             </DialogTrigger>
             <DialogContent className="glass-card border-border/50 sm:max-w-[400px]">
               <DialogHeader>
-                <DialogTitle className="gradient-text">Add to Savings Wallet</DialogTitle>
+                <DialogTitle className="gradient-text">
+                  {tx("Add to Savings Wallet", "الإضافة إلى محفظة المدخرات")}
+                </DialogTitle>
                 <DialogDescription className="text-muted-foreground">
-                  Add or withdraw from your savings.
+                  {tx(
+                    "Add or withdraw from your savings.",
+                    "أضف مبلغاً إلى مدخراتك أو اسحب منها."
+                  )}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4 pt-4">
                 <div className="space-y-2">
-                  <Label>Amount (use negative to withdraw)</Label>
+                  <Label>
+                    {tx(
+                      "Amount (use negative to withdraw)",
+                      "المبلغ (استخدم علامة سالب للسحب)"
+                    )}
+                  </Label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -126,13 +169,13 @@ export function FinancePage() {
                     className="flex-1"
                     onClick={() => setIsAddSavingsOpen(false)}
                   >
-                    Cancel
+                    {tr("action_cancel", "Cancel")}
                   </Button>
                   <Button
                     className="flex-1 bg-accent/20 text-accent border border-accent/30 hover:bg-accent/30"
                     onClick={handleAddSavings}
                   >
-                    Add
+                    {tr("action_add", "Add")}
                   </Button>
                 </div>
               </div>
@@ -142,14 +185,19 @@ export function FinancePage() {
             <DialogTrigger asChild>
               <Button className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30">
                 <Plus className="h-4 w-4 mr-2" />
-                Add Goal
+                {tx("Add Goal", "إضافة هدف مالي")}
               </Button>
             </DialogTrigger>
             <DialogContent className="glass-card border-border/50 sm:max-w-[500px]">
               <DialogHeader>
-                <DialogTitle className="gradient-text">Create Financial Goal</DialogTitle>
+                <DialogTitle className="gradient-text">
+                  {tx("Create Financial Goal", "إنشاء هدف مالي جديد")}
+                </DialogTitle>
                 <DialogDescription className="text-muted-foreground">
-                  Add a new financial goal to track your savings progress.
+                  {tx(
+                    "Add a new financial goal to track your savings progress.",
+                    "أضف هدفاً مالياً جديداً لتتبع تقدم مدخراتك نحوه."
+                  )}
                 </DialogDescription>
               </DialogHeader>
               <GoalForm
@@ -169,7 +217,9 @@ export function FinancePage() {
         <GlassCard glow="cyan">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Saved</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                {tx("Total Saved", "إجمالي المدخرات")}
+              </p>
               <p className="text-2xl font-bold mt-1 text-accent flex items-center">
                 <CurrencySymbol className="h-[0.85em] mr-1" />
                 {formatCurrency(savedAmount)}
@@ -184,7 +234,9 @@ export function FinancePage() {
         <GlassCard glow="blue">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Total Goals</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                {tx("Total Goals", "إجمالي الأهداف")}
+              </p>
               <p className="text-2xl font-bold mt-1 flex items-center">
                 <CurrencySymbol className="h-[0.85em] mr-1" />
                 {formatCurrency(totalGoalCost)}
@@ -199,7 +251,9 @@ export function FinancePage() {
         <GlassCard glow="purple">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Still Need</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                {tx("Still Need", "المبلغ المتبقي")}
+              </p>
               <p className="text-2xl font-bold mt-1 flex items-center">
                 <CurrencySymbol className="h-[0.85em] mr-1" />
                 {formatCurrency(Math.max(0, totalGoalCost - savedAmount))}
@@ -211,19 +265,31 @@ export function FinancePage() {
           </div>
         </GlassCard>
 
-        <GlassCard className={affordableGoals.length === financialGoals.length && financialGoals.length > 0 ? "border-green-500/30" : ""}>
+        <GlassCard
+          className={
+            affordableGoals.length === financialGoals.length && financialGoals.length > 0
+              ? "border-green-500/30"
+              : ""
+          }
+        >
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-wide">Can Afford</p>
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                {tx("Can Afford", "يمكن شراؤها")}
+              </p>
               <p className="text-2xl font-bold mt-1 text-green-400">
                 {affordableGoals.length}/{financialGoals.length}
               </p>
             </div>
-            <ProgressRing 
-              progress={financialGoals.length > 0 ? (affordableGoals.length / financialGoals.length) * 100 : 0} 
-              size={48} 
-              strokeWidth={4} 
-              color="green" 
+            <ProgressRing
+              progress={
+                financialGoals.length > 0
+                  ? (affordableGoals.length / financialGoals.length) * 100
+                  : 0
+              }
+              size={48}
+              strokeWidth={4}
+              color="green"
             />
           </div>
         </GlassCard>
@@ -243,74 +309,77 @@ export function FinancePage() {
             <Wallet className="h-16 w-16 text-accent" />
           </div>
           <div className="flex-1 text-center sm:text-left">
-            <h2 className="text-2xl font-bold">Your Savings Wallet</h2>
+            <h2 className="text-2xl font-bold">
+              {tx("Your Savings Wallet", "محفظة المدخرات الخاصة بك")}
+            </h2>
             <p className="text-muted-foreground mt-1">
-              Current balance: <span className="text-accent font-semibold inline-flex items-center"><CurrencySymbol className="h-[0.85em] mr-1" />{formatCurrency(savedAmount)}</span>
+              {tx("Current balance:", "الرصيد الحالي:")}{" "}
+              <span className="text-accent font-semibold inline-flex items-center">
+                <CurrencySymbol className="h-[0.85em] mr-1" />
+                {formatCurrency(savedAmount)}
+              </span>
             </p>
             {financialGoals.length > 0 && (
               <p className="text-sm text-muted-foreground mt-1">
                 {affordableGoals.length === financialGoals.length ? (
-                  <span className="text-green-400">You can afford all your goals!</span>
+                  <span className="text-green-400">
+                    {tx(
+                      "You can afford all your goals!",
+                      "يمكنك الآن شراء جميع أهدافك المالية!"
+                    )}
+                  </span>
                 ) : affordableGoals.length > 0 ? (
                   <>
-                    You can afford <span className="text-green-400 font-medium">{affordableGoals.length}</span> goal{affordableGoals.length > 1 ? "s" : ""}.
+                    {tx("You can afford ", "يمكنك تغطية تكلفة ")}{" "}
+                    <span className="text-green-400 font-medium">
+                      {affordableGoals.length}
+                    </span>{" "}
+                    {tx(
+                      `goal${affordableGoals.length > 1 ? "s" : ""}.`,
+                      "من أهدافك."
+                    )}
                     {remainingAfterAffordable > 0 && (
-                      <> <span className="text-accent inline-flex items-center"><CurrencySymbol className="h-[0.85em] mr-1" />{formatCurrency(remainingAfterAffordable)}</span> towards next goal.</>
+                      <>
+                        {" "}
+                        <span className="text-accent inline-flex items-center">
+                          <CurrencySymbol className="h-[0.85em] mr-1" />
+                          {formatCurrency(remainingAfterAffordable)}
+                        </span>{" "}
+                        {tx("towards next goal.", "متبقية نحو الهدف التالي.")}
+                      </>
                     )}
                   </>
                 ) : (
-                  <>Keep saving! <span className="text-accent inline-flex items-center"><CurrencySymbol className="h-[0.85em] mr-1" />{formatCurrency(savedAmount)}</span> towards your first goal.</>
+                  <>
+                    {tx("Keep saving! ", "واصل الادخار! ")}{" "}
+                    <span className="text-accent inline-flex items-center">
+                      <CurrencySymbol className="h-[0.85em] mr-1" />
+                      {formatCurrency(savedAmount)}
+                    </span>{" "}
+                    {tx("towards your first goal.", "نحو هدفك الأول.")}
+                  </>
                 )}
               </p>
             )}
             <div className="mt-4 flex flex-wrap gap-2 justify-center sm:justify-start">
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-accent/50 text-accent hover:bg-accent/20 font-semibold"
-                onClick={() => addToSavings(10)}
-              >
-                +$10
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-accent/50 text-accent hover:bg-accent/20 font-semibold"
-                onClick={() => addToSavings(50)}
-              >
-                +$50
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-accent/50 text-accent hover:bg-accent/20 font-semibold"
-                onClick={() => addToSavings(100)}
-              >
-                +$100
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-accent/50 text-accent hover:bg-accent/20 font-semibold"
-                onClick={() => addToSavings(500)}
-              >
-                +$500
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-accent/50 text-accent hover:bg-accent/20 font-semibold"
-                onClick={() => addToSavings(1000)}
-              >
-                +$1,000
-              </Button>
+              {[10, 50, 100, 500, 1000].map((amt) => (
+                <Button
+                  key={amt}
+                  size="sm"
+                  variant="outline"
+                  className="border-accent/50 text-accent hover:bg-accent/20 font-semibold"
+                  onClick={() => addToSavings(amt)}
+                >
+                  +${amt.toLocaleString()}
+                </Button>
+              ))}
               <Button
                 size="sm"
                 variant="outline"
                 className="border-destructive/50 text-destructive hover:bg-destructive/20 font-semibold"
                 onClick={() => updateSavedAmount(0)}
               >
-                Reset
+                {tr("action_reset", "Reset")}
               </Button>
             </div>
           </div>
@@ -320,17 +389,21 @@ export function FinancePage() {
       {/* Goals Grid */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold">Financial Goals</h2>
+          <h2 className="text-xl font-semibold">
+            {tr("finance_savings_goals", "Financial Goals")}
+          </h2>
           {financialGoals.length > 0 && (
             <p className="text-sm text-muted-foreground">
-              Sorted by price (cheapest first)
+              {tx(
+                "Sorted by price (cheapest first)",
+                "مرتبة حسب السعر (الأقل تكلفة أولاً)"
+              )}
             </p>
           )}
         </div>
         {financialGoals.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {sortedGoals.map((goal, index) => {
-              // Calculate cumulative progress for this goal
               const previousGoalsCost = sortedGoals
                 .slice(0, index)
                 .reduce((sum, g) => sum + g.price, 0);
@@ -340,10 +413,10 @@ export function FinancePage() {
               const canAfford = affordableGoalIds.has(goal.id);
 
               return (
-                <GlassCard 
-                  key={goal.id} 
-                  className={`relative group ${canAfford ? "border-green-500/30" : ""}`} 
-                  glow={canAfford ? "cyan" : "blue"} 
+                <GlassCard
+                  key={goal.id}
+                  className={`relative group ${canAfford ? "border-green-500/30" : ""}`}
+                  glow={canAfford ? "cyan" : "blue"}
                   hover
                 >
                   {/* Actions */}
@@ -371,12 +444,12 @@ export function FinancePage() {
                     {canAfford ? (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-500/20 text-green-400 border border-green-500/30">
                         <CheckCircle className="h-3 w-3" />
-                        Affordable
+                        {tx("Affordable", "جاهز للشراء")}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-400 border border-amber-500/30">
                         <AlertCircle className="h-3 w-3" />
-                        Saving
+                        {tx("Saving", "قيد الادخار")}
                       </span>
                     )}
                   </div>
@@ -408,18 +481,27 @@ export function FinancePage() {
                     <div>
                       <p className="text-xs text-muted-foreground">
                         {canAfford ? (
-                          <span className="text-green-400">Ready to purchase!</span>
+                          <span className="text-green-400">
+                            {tx("Ready to purchase!", "جاهز للشراء الآن!")}
+                          </span>
                         ) : (
                           <span className="inline-flex items-center">
                             <CurrencySymbol className="h-[0.85em] mr-1" />
-                            {formatCurrency(remaining)}&nbsp;more needed
+                            {formatCurrency(remaining)}&nbsp;
+                            {tx("more needed", "متبقية")}
                           </span>
                         )}
                       </p>
                       <p className="text-sm font-semibold mt-1 flex items-center gap-1">
-                        <span className="inline-flex items-center"><CurrencySymbol className="h-[0.85em] mr-0.5" />{formatCurrency(Math.min(availableForThisGoal, goal.price))}</span>
+                        <span className="inline-flex items-center">
+                          <CurrencySymbol className="h-[0.85em] mr-0.5" />
+                          {formatCurrency(Math.min(availableForThisGoal, goal.price))}
+                        </span>
                         <span>/</span>
-                        <span className="inline-flex items-center"><CurrencySymbol className="h-[0.85em] mr-0.5" />{formatCurrency(goal.price)}</span>
+                        <span className="inline-flex items-center">
+                          <CurrencySymbol className="h-[0.85em] mr-0.5" />
+                          {formatCurrency(goal.price)}
+                        </span>
                       </p>
                     </div>
                     <ProgressRing
@@ -434,8 +516,8 @@ export function FinancePage() {
                   <div className="mt-4 h-2 rounded-full bg-muted overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        canAfford 
-                          ? "bg-gradient-to-r from-green-500 to-emerald-400" 
+                        canAfford
+                          ? "bg-gradient-to-r from-green-500 to-emerald-400"
                           : "bg-gradient-to-r from-primary to-accent"
                       }`}
                       style={{ width: `${Math.min(100, progress)}%` }}
@@ -448,14 +530,21 @@ export function FinancePage() {
                         onClick={() => {
                           if (typeof window !== "undefined") {
                             try {
-                              const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+                              const audioCtx = new (window.AudioContext ||
+                                (window as any).webkitAudioContext)();
                               const osc = audioCtx.createOscillator();
                               const gain = audioCtx.createGain();
                               osc.type = "sine";
                               osc.frequency.setValueAtTime(440, audioCtx.currentTime);
-                              osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.3);
+                              osc.frequency.exponentialRampToValueAtTime(
+                                880,
+                                audioCtx.currentTime + 0.3
+                              );
                               gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-                              gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                              gain.gain.exponentialRampToValueAtTime(
+                                0.01,
+                                audioCtx.currentTime + 0.4
+                              );
                               osc.connect(gain);
                               gain.connect(audioCtx.destination);
                               osc.start();
@@ -467,7 +556,7 @@ export function FinancePage() {
                         className="w-full bg-green-500/20 text-green-400 border border-green-500/40 hover:bg-green-500/30 text-xs font-bold py-2 shadow-lg glow-cyan"
                       >
                         <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-                        Claim & Buy Goal ({formatCurrency(goal.price)})
+                        {tx("Claim & Buy Goal", "تحقيق وشراء الهدف")} ({formatCurrency(goal.price)})
                       </Button>
                     </div>
                   )}
@@ -480,16 +569,21 @@ export function FinancePage() {
             <div className="w-16 h-16 mx-auto rounded-full bg-primary/20 flex items-center justify-center mb-4">
               <Target className="h-8 w-8 text-primary" />
             </div>
-            <h3 className="text-lg font-semibold mb-2">No active financial goals</h3>
+            <h3 className="text-lg font-semibold mb-2">
+              {tx("No active financial goals", "لا توجد أهداف مالية نشطة")}
+            </h3>
             <p className="text-muted-foreground mb-4">
-              Add your first goal to start tracking your savings
+              {tx(
+                "Add your first goal to start tracking your savings",
+                "أضف هدفك المالي الأول لبدء تتبع مدخراتك"
+              )}
             </p>
             <Button
               onClick={() => setIsAddGoalOpen(true)}
               className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
             >
               <Plus className="h-4 w-4 mr-2" />
-              Add Goal
+              {tx("Add Goal", "إضافة هدف مالي")}
             </Button>
           </GlassCard>
         )}
@@ -500,9 +594,11 @@ export function FinancePage() {
         <div className="space-y-4 pt-4 border-t border-border/30">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-chart-4" />
-            <h2 className="text-xl font-bold gradient-text">Purchased & Achieved Goals 🎉</h2>
+            <h2 className="text-xl font-bold gradient-text">
+              {tx("Purchased & Achieved Goals 🎉", "الأهداف المالية المحققة والمشتراة 🎉")}
+            </h2>
             <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-chart-4/20 text-chart-4 border border-chart-4/30">
-              {purchasedGoals.length} Fulfilled
+              {purchasedGoals.length} {tx("Fulfilled", "محقق")}
             </span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -511,25 +607,31 @@ export function FinancePage() {
                 <div className="flex items-center justify-between mb-2">
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-chart-4/20 text-chart-4 border border-chart-4/30">
                     <CheckCircle className="h-3 w-3" />
-                    Fulfilled
+                    {tx("Fulfilled", "تم تحقيقه")}
                   </span>
                   <Button
                     variant="ghost"
                     size="sm"
                     className="h-7 text-[11px] text-muted-foreground hover:text-foreground"
                     onClick={() => unpurchaseFinancialGoal(goal.id)}
-                    title="Revert goal back to active goals and restore savings balance"
                   >
-                    Undo Purchase
+                    {tx("Undo Purchase", "التراجع عن الشراء")}
                   </Button>
                 </div>
-                <h3 className="text-base font-semibold line-through text-muted-foreground">{goal.name}</h3>
+                <h3 className="text-base font-semibold line-through text-muted-foreground">
+                  {goal.name}
+                </h3>
                 <p className="text-xl font-bold text-chart-4 mt-1 flex items-center">
                   <CurrencySymbol className="h-[0.85em] mr-1" />
                   {formatCurrency(goal.price)}
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-2">
-                  Claimed: {goal.purchasedAt ? new Date(goal.purchasedAt).toLocaleDateString() : "Recently"}
+                  {tx("Claimed:", "تاريخ التحقيق:")}{" "}
+                  {goal.purchasedAt
+                    ? new Date(goal.purchasedAt).toLocaleDateString(
+                        lang === "ar" ? "ar-SA" : "en-US"
+                      )
+                    : tx("Recently", "مؤخراً")}
                 </p>
               </GlassCard>
             ))}
@@ -541,9 +643,11 @@ export function FinancePage() {
       <Dialog open={!!editingGoal} onOpenChange={(open) => !open && setEditingGoal(null)}>
         <DialogContent className="glass-card border-border/50 sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle className="gradient-text">Edit Financial Goal</DialogTitle>
+            <DialogTitle className="gradient-text">
+              {tx("Edit Financial Goal", "تعديل الهدف المالي")}
+            </DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Update your financial goal details.
+              {tx("Update your financial goal details.", "تحديث تفاصيل الهدف المالي.")}
             </DialogDescription>
           </DialogHeader>
           {editingGoal && (
@@ -569,6 +673,7 @@ interface GoalFormProps {
 }
 
 function GoalForm({ initialData, onSubmit, onCancel }: GoalFormProps) {
+  const { tr, tx } = useLanguage();
   const [name, setName] = useState(initialData?.name || "");
   const [price, setPrice] = useState(initialData?.price?.toString() || "");
   const [imageUrl, setImageUrl] = useState(initialData?.imageUrl || "");
@@ -588,19 +693,19 @@ function GoalForm({ initialData, onSubmit, onCancel }: GoalFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="name">Goal Name</Label>
+        <Label htmlFor="name">{tx("Goal Name", "اسم الهدف المالي")}</Label>
         <Input
           id="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g., New MacBook Pro"
+          placeholder={tx("e.g., New MacBook Pro", "مثال: جهاز MacBook Pro جديد")}
           className="bg-muted/50 border-border/50"
           required
         />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="price">Price</Label>
+        <Label htmlFor="price">{tx("Price", "السعر المستهدف")}</Label>
         <div className="relative">
           <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -621,18 +726,23 @@ function GoalForm({ initialData, onSubmit, onCancel }: GoalFormProps) {
         value={imageUrl}
         onChange={setImageUrl}
         titleQuery={name}
-        label="Goal Image / Photo Attachment (Optional)"
+        label={tx(
+          "Goal Image / Photo Attachment (Optional)",
+          "صورة الهدف المالي (اختياري)"
+        )}
       />
 
       <div className="flex gap-2 justify-end pt-4">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {tr("action_cancel", "Cancel")}
         </Button>
         <Button
           type="submit"
           className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
         >
-          {initialData ? "Update" : "Create"} Goal
+          {initialData
+            ? tx("Update Goal", "تحديث الهدف")
+            : tx("Create Goal", "إنشاء الهدف")}
         </Button>
       </div>
     </form>

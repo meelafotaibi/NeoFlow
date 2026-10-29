@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { useNeoFlow } from "@/lib/store";
+import {
+  useLanguage,
+  getStatusLabel,
+  getPriorityLabel,
+} from "@/lib/translations";
 import { GlassCard } from "@/components/glass-card";
 import { CountdownDisplay } from "@/components/countdown-display";
 import { Button } from "@/components/ui/button";
@@ -36,40 +41,37 @@ import {
   Tag,
   Timer,
   X,
-  Zap,
   Calendar as CalendarIcon,
   LayoutGrid,
+  Play,
+  CalendarClock,
+  Hand,
 } from "lucide-react";
 import { type Task, type TaskStatus, type Priority, type SubTask } from "@/lib/types";
-import { formatDate } from "@/lib/countdown";
+import { formatDate, formatDateTime } from "@/lib/countdown";
 import { cn } from "@/lib/utils";
 import { ImagePicker } from "@/components/image-picker";
 import { PreciseDateTimePicker } from "@/components/precise-datetime-picker";
 import { CalendarView } from "@/components/calendar-view";
 
-const STATUS_LABELS: Record<TaskStatus, string> = {
-  todo: "To Do",
-  "in-progress": "In Progress",
-  done: "Done",
-};
-
-const PRIORITY_LABELS: Record<Priority, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-};
+const STATUS_KEYS: TaskStatus[] = ["todo", "in-progress", "done"];
+const PRIORITY_KEYS: Priority[] = ["low", "medium", "high"];
 
 export function TasksPage() {
   const { tasks, addTask, updateTask, deleteTask, toggleSubtask } = useNeoFlow();
+  const { lang, tr, tx } = useLanguage();
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [filterStatus, setFilterStatus] = useState<TaskStatus | "all">("all");
   const [filterPriority, setFilterPriority] = useState<Priority | "all">("all");
+  const [filterSchedule, setFilterSchedule] = useState<"all" | "scheduled" | "manual">("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredTasks = tasks.filter((t) => {
     if (filterStatus !== "all" && t.status !== filterStatus) return false;
     if (filterPriority !== "all" && t.priority !== filterPriority) return false;
+    if (filterSchedule === "scheduled" && !t.scheduledDate) return false;
+    if (filterSchedule === "manual" && t.scheduledDate) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchTitle = t.title.toLowerCase().includes(q);
@@ -95,6 +97,7 @@ export function TasksPage() {
   const todoTasks = sortedTasks.filter((t) => t.status === "todo");
   const inProgressTasks = sortedTasks.filter((t) => t.status === "in-progress");
   const doneTasks = sortedTasks.filter((t) => t.status === "done");
+  const scheduledTodoCount = todoTasks.filter((t) => !!t.scheduledDate).length;
 
   const [viewMode, setViewMode] = useState<"kanban" | "calendar">("kanban");
 
@@ -104,11 +107,14 @@ export function TasksPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold gradient-text flex items-center gap-2">
-            Tasks & Focus Board
+            {tr("tasks_title", "Tasks & Focus Board")}
             <Sparkles className="h-5 w-5 text-secondary animate-pulse" />
           </h1>
-          <p className="text-muted-foreground mt-1">
-            Subtask checklists, time estimates & down-to-the-minute scheduling
+          <p className="text-muted-foreground mt-1 text-sm">
+            {tr(
+              "tasks_subtitle",
+              "Flexible scheduling: auto-transition tasks from To Do → In Progress on a scheduled date, or start them manually anytime"
+            )}
           </p>
         </div>
 
@@ -125,7 +131,7 @@ export function TasksPage() {
               )}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
-              Kanban
+              {tx("Kanban", "لوحة المهام")}
             </button>
 
             <button
@@ -138,7 +144,7 @@ export function TasksPage() {
               )}
             >
               <CalendarIcon className="h-3.5 w-3.5" />
-              Calendar
+              {tr("nav_calendar", "Calendar")}
             </button>
           </div>
 
@@ -146,12 +152,14 @@ export function TasksPage() {
             <DialogTrigger asChild>
               <Button className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 font-semibold glow-blue">
                 <Plus className="h-4 w-4 mr-2" />
-                Add Task
+                {tr("tasks_add_task", "Add Task")}
               </Button>
             </DialogTrigger>
-            <DialogContent className="glass-card border-border/50 sm:max-w-[540px]">
+            <DialogContent className="glass-card border-border/50 sm:max-w-[560px]">
               <DialogHeader>
-                <DialogTitle className="gradient-text text-xl">Create New Task</DialogTitle>
+                <DialogTitle className="gradient-text text-xl">
+                  {tr("tasks_add_task", "Create New Task")}
+                </DialogTitle>
               </DialogHeader>
               <TaskForm
                 onSubmit={(task) => {
@@ -172,24 +180,49 @@ export function TasksPage() {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Live search tasks, subtasks, tags..."
+            placeholder={tx(
+              "Live search tasks, subtasks, tags...",
+              "بحث فوري في المهام، الخطوات الفرعية، والوسوم..."
+            )}
             className="pl-9 bg-muted/40 border-border/50 text-xs h-9"
           />
         </div>
 
-        <div className="flex gap-2 w-full sm:w-auto">
+        <div className="flex gap-2 w-full sm:w-auto flex-wrap">
+          <Select
+            value={filterSchedule}
+            onValueChange={(v) => setFilterSchedule(v as "all" | "scheduled" | "manual")}
+          >
+            <SelectTrigger className="w-[155px] bg-muted/40 border-border/50 text-xs h-9">
+              <SelectValue placeholder={tx("Schedule Mode", "نمط الجدولة")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {tx("All (Scheduled & Manual)", "الكل (مجدولة ويدوية)")}
+              </SelectItem>
+              <SelectItem value="scheduled">
+                {tx("📅 Scheduled Tasks", "📅 المهام المجدولة")}
+              </SelectItem>
+              <SelectItem value="manual">
+                {tx("✋ Manual Start Only", "✋ البدء اليدوي فقط")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+
           <Select
             value={filterStatus}
             onValueChange={(v) => setFilterStatus(v as TaskStatus | "all")}
           >
-            <SelectTrigger className="w-[130px] bg-muted/40 border-border/50 text-xs h-9">
-              <SelectValue placeholder="Status" />
+            <SelectTrigger className="w-[135px] bg-muted/40 border-border/50 text-xs h-9">
+              <SelectValue placeholder={tx("Status", "الحالة")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              {Object.entries(STATUS_LABELS).map(([key, label]) => (
+              <SelectItem value="all">
+                {tx("All Status", "كل الحالات")}
+              </SelectItem>
+              {STATUS_KEYS.map((key) => (
                 <SelectItem key={key} value={key}>
-                  {label}
+                  {getStatusLabel(key, lang)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -199,14 +232,16 @@ export function TasksPage() {
             value={filterPriority}
             onValueChange={(v) => setFilterPriority(v as Priority | "all")}
           >
-            <SelectTrigger className="w-[130px] bg-muted/40 border-border/50 text-xs h-9">
-              <SelectValue placeholder="Priority" />
+            <SelectTrigger className="w-[135px] bg-muted/40 border-border/50 text-xs h-9">
+              <SelectValue placeholder={tx("Priority", "الأولوية")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Priority</SelectItem>
-              {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
+              <SelectItem value="all">
+                {tx("All Priority", "كل الأولويات")}
+              </SelectItem>
+              {PRIORITY_KEYS.map((key) => (
                 <SelectItem key={key} value={key}>
-                  {label}
+                  {getPriorityLabel(key, lang)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -223,7 +258,14 @@ export function TasksPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Circle className="h-5 w-5 text-muted-foreground" />
-              <h2 className="font-bold text-foreground">To Do</h2>
+              <h2 className="font-bold text-foreground">
+                {tr("tasks_status_todo", "To Do")}
+              </h2>
+              {scheduledTodoCount > 0 && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/30 font-mono">
+                  {scheduledTodoCount} {tx("scheduled", "مجدولة")}
+                </span>
+              )}
               <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-muted font-mono">
                 {todoTasks.length}
               </span>
@@ -241,7 +283,7 @@ export function TasksPage() {
               ))}
               {todoTasks.length === 0 && (
                 <div className="glass rounded-lg p-6 text-center text-muted-foreground text-xs border border-dashed border-border/40">
-                  No tasks to do
+                  {tx("No tasks in To Do", "لا توجد مهام قيد الانتظار")}
                 </div>
               )}
             </div>
@@ -251,7 +293,9 @@ export function TasksPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Clock className="h-5 w-5 text-primary" />
-              <h2 className="font-bold text-foreground">In Progress</h2>
+              <h2 className="font-bold text-foreground">
+                {tr("tasks_status_in_progress", "In Progress")}
+              </h2>
               <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary font-mono font-bold">
                 {inProgressTasks.length}
               </span>
@@ -269,7 +313,7 @@ export function TasksPage() {
               ))}
               {inProgressTasks.length === 0 && (
                 <div className="glass rounded-lg p-6 text-center text-muted-foreground text-xs border border-dashed border-border/40">
-                  No tasks in progress
+                  {tx("No tasks in progress", "لا توجد مهام قيد التنفيذ")}
                 </div>
               )}
             </div>
@@ -279,7 +323,9 @@ export function TasksPage() {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-chart-4" />
-              <h2 className="font-bold text-foreground">Done</h2>
+              <h2 className="font-bold text-foreground">
+                {tr("tasks_status_done", "Done")}
+              </h2>
               <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-chart-4/20 text-chart-4 font-mono font-bold">
                 {doneTasks.length}
               </span>
@@ -297,7 +343,7 @@ export function TasksPage() {
               ))}
               {doneTasks.length === 0 && (
                 <div className="glass rounded-lg p-6 text-center text-muted-foreground text-xs border border-dashed border-border/40">
-                  No completed tasks
+                  {tx("No completed tasks", "لا توجد مهام مكتملة")}
                 </div>
               )}
             </div>
@@ -308,25 +354,32 @@ export function TasksPage() {
           <div className="w-16 h-16 mx-auto rounded-full bg-secondary/20 flex items-center justify-center mb-4">
             <CheckSquare className="h-8 w-8 text-secondary" />
           </div>
-          <h3 className="text-lg font-semibold mb-2">No tasks yet</h3>
+          <h3 className="text-lg font-semibold mb-2">
+            {tx("No tasks yet", "لا توجد مهام حتى الآن")}
+          </h3>
           <p className="text-muted-foreground mb-4">
-            Create your first task to get started
+            {tx(
+              "Create your first task—schedule it for a specific start date or start it manually anytime",
+              "أنشئ مهمتك الأولى — جدولها لتبدأ تلقائياً في تاريخ محدد أو ابدأها يدوياً في أي وقت"
+            )}
           </p>
           <Button
             onClick={() => setIsAddOpen(true)}
             className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Create Task
+            {tr("tasks_add_task", "Create Task")}
           </Button>
         </GlassCard>
       )}
 
       {/* Edit Dialog */}
       <Dialog open={!!editingTask} onOpenChange={(open) => !open && setEditingTask(null)}>
-        <DialogContent className="glass-card border-border/50 sm:max-w-[540px]">
+        <DialogContent className="glass-card border-border/50 sm:max-w-[560px]">
           <DialogHeader>
-            <DialogTitle className="gradient-text text-xl">Edit Task</DialogTitle>
+            <DialogTitle className="gradient-text text-xl">
+              {tr("tasks_edit_task", "Edit Task")}
+            </DialogTitle>
           </DialogHeader>
           {editingTask && (
             <TaskForm
@@ -359,6 +412,8 @@ function TaskCard({
   onStatusChange,
   onToggleSubtask,
 }: TaskCardProps) {
+  const { lang, tr, tx } = useLanguage();
+
   const priorityColors: Record<Priority, string> = {
     low: "text-muted-foreground bg-muted/40 border-border/30",
     medium: "text-accent bg-accent/10 border-accent/30",
@@ -405,8 +460,8 @@ function TaskCard({
         </Button>
       </div>
 
-      {/* Priority Badge & Time Estimate */}
-      <div className="flex items-center gap-2 mb-2 flex-wrap">
+      {/* Priority Badge, Time Estimate & Scheduled Badge */}
+      <div className="flex items-center gap-1.5 mb-2 flex-wrap">
         <span
           className={cn(
             "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border uppercase tracking-wider",
@@ -414,14 +469,45 @@ function TaskCard({
           )}
         >
           {PriorityIcon && <PriorityIcon className="h-3 w-3" />}
-          {PRIORITY_LABELS[task.priority]} Priority
+          {getPriorityLabel(task.priority, lang)} {tx("Priority", "الأولوية")}
         </span>
 
         {task.estimatedMinutes && (
           <span className="inline-flex items-center gap-1 text-[11px] font-mono text-muted-foreground bg-muted/30 px-2 py-0.5 rounded-full border border-border/30">
             <Timer className="h-3 w-3 text-primary" />
-            {task.estimatedMinutes}m est.
+            {task.estimatedMinutes}
+            {tx("m est.", "د متوقعة")}
           </span>
+        )}
+
+        {task.scheduledDate ? (
+          <span
+            className="inline-flex items-center gap-1 text-[10px] font-semibold bg-accent/15 text-accent border border-accent/30 px-2 py-0.5 rounded-full"
+            title={
+              task.autoStartOnSchedule !== false
+                ? tx(
+                    "Automatically moves from To Do to In Progress on this scheduled date, or start manually anytime",
+                    "تنتقل تلقائياً من قيد الانتظار إلى قيد التنفيذ في هذا التاريخ المجدول، أو يمكنك بدؤها يدوياً في أي وقت"
+                  )
+                : tx("Scheduled reminder date (manual start)", "تاريخ مجدول (بدء يدوي)")
+            }
+          >
+            <CalendarClock className="h-3 w-3" />
+            {task.status === "todo"
+              ? `${tx("Scheduled:", "مجدولة:")} ${formatDate(task.scheduledDate, lang)}${
+                  task.autoStartOnSchedule !== false
+                    ? tx(" (Auto → In Progress)", " (تلقائي ← قيد التنفيذ)")
+                    : ""
+                }`
+              : `${tx("Started (Sched:", "بدأت (جدولت:")} ${formatDate(task.scheduledDate, lang)})`}
+          </span>
+        ) : (
+          task.status === "todo" && (
+            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-muted/30 px-2 py-0.5 rounded-full border border-border/20">
+              <Hand className="h-2.5 w-2.5" />
+              {tr("tasks_manual_start", "Manual Start")}
+            </span>
+          )
         )}
       </div>
 
@@ -434,6 +520,32 @@ function TaskCard({
       >
         {task.title}
       </h3>
+
+      {/* Quick Manual "Start Working Now" Banner for To Do Tasks */}
+      {task.status === "todo" && (
+        <div className="mt-2.5 flex items-center justify-between gap-2 p-2 rounded-lg bg-primary/10 border border-primary/25">
+          <span className="text-[11px] text-muted-foreground leading-tight">
+            {task.scheduledDate
+              ? tx(
+                  `Scheduled for ${formatDateTime(task.scheduledDate, lang)} — or start early:`,
+                  `مجدولة في ${formatDateTime(task.scheduledDate, lang)} — أو ابدأها الآن:`
+                )
+              : tx(
+                  "Ready whenever you are — start manually anytime:",
+                  "جاهزة متى شئت — ابدأها يدوياً في أي وقت:"
+                )}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => onStatusChange("in-progress")}
+            className="h-7 px-2.5 text-[11px] bg-primary text-primary-foreground hover:bg-primary/90 font-semibold shrink-0 shadow-sm"
+          >
+            <Play className="h-3 w-3 mr-1" />
+            {tr("tasks_start_now", "Start Now")}
+          </Button>
+        </div>
+      )}
 
       {/* Tags */}
       {task.tags && task.tags.length > 0 && (
@@ -465,7 +577,8 @@ function TaskCard({
         <div className="mt-3 glass rounded-lg p-2.5 space-y-2 border border-border/30">
           <div className="flex items-center justify-between text-xs">
             <span className="font-semibold text-muted-foreground flex items-center gap-1">
-              <ListTodo className="h-3.5 w-3.5 text-primary" /> Subtasks
+              <ListTodo className="h-3.5 w-3.5 text-primary" />{" "}
+              {tx("Subtasks", "الخطوات الفرعية")}
             </span>
             <span className="font-mono text-[11px] text-primary font-bold">
               {completedSubtasks}/{totalSubtasks}
@@ -514,6 +627,10 @@ function TaskCard({
       {/* Deadline Countdown */}
       {task.status !== "done" && (
         <div className="mt-3 glass rounded-lg p-2 border border-border/30">
+          <div className="flex items-center justify-between text-[10px] text-muted-foreground mb-1">
+            <span>{tx("Target Deadline", "الموعد النهائي")}</span>
+            <span>{formatDate(task.deadline, lang)}</span>
+          </div>
           <CountdownDisplay deadline={task.deadline} size="sm" />
         </div>
       )}
@@ -556,7 +673,7 @@ function TaskCard({
             }}
           >
             <Icon className="h-3 w-3 mr-1" />
-            {STATUS_LABELS[status]}
+            {getStatusLabel(status, lang)}
           </Button>
         ))}
       </div>
@@ -571,11 +688,23 @@ interface TaskFormProps {
 }
 
 function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
+  const { lang, tr, tx } = useLanguage();
   const [title, setTitle] = useState(initialData?.title || "");
   const [deadline, setDeadline] = useState(
     initialData?.deadline
       ? new Date(initialData.deadline).toISOString().slice(0, 16)
       : ""
+  );
+  const [scheduleMode, setScheduleMode] = useState<"manual" | "scheduled">(
+    initialData?.scheduledDate ? "scheduled" : "manual"
+  );
+  const [scheduledDate, setScheduledDate] = useState(
+    initialData?.scheduledDate
+      ? new Date(initialData.scheduledDate).toISOString().slice(0, 16)
+      : ""
+  );
+  const [autoStartOnSchedule, setAutoStartOnSchedule] = useState<boolean>(
+    initialData?.autoStartOnSchedule !== false
   );
   const [status, setStatus] = useState<TaskStatus>(initialData?.status || "todo");
   const [priority, setPriority] = useState<Priority>(initialData?.priority || "medium");
@@ -606,6 +735,16 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
     setSubtasks(subtasks.filter((st) => st.id !== id));
   };
 
+  const setQuickScheduledDate = (daysFromNow: number, hour = 9) => {
+    const d = new Date();
+    d.setDate(d.getDate() + daysFromNow);
+    d.setHours(hour, 0, 0, 0);
+    const localIso = new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+      .toISOString()
+      .slice(0, 16);
+    setScheduledDate(localIso);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !deadline) return;
@@ -620,6 +759,11 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
     onSubmit({
       title,
       deadline: new Date(deadline).toISOString(),
+      scheduledDate:
+        scheduleMode === "scheduled" && scheduledDate
+          ? new Date(scheduledDate).toISOString()
+          : undefined,
+      autoStartOnSchedule: scheduleMode === "scheduled" ? autoStartOnSchedule : undefined,
       status,
       priority,
       imageUrl: imageUrl || undefined,
@@ -633,36 +777,173 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
       {/* Title */}
       <div className="space-y-2">
-        <Label htmlFor="title">Task Title</Label>
+        <Label htmlFor="title">{tx("Task Title", "عنوان المهمة")}</Label>
         <Input
           id="title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="e.g., Complete project architecture proposal"
+          placeholder={tx(
+            "e.g., Complete project architecture proposal",
+            "مثال: إكمال مقترح هيكلة المشروع"
+          )}
           className="bg-muted/50 border-border/50 text-sm font-medium"
           required
         />
       </div>
 
-      {/* Exact Datetime Picker */}
+      {/* Flexible Task Start Scheduling (Manual vs Scheduled Date To Do -> In Progress) */}
+      <div className="glass rounded-xl p-3.5 border border-primary/30 space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="text-xs font-bold flex items-center gap-1.5 text-foreground">
+            <CalendarClock className="h-4 w-4 text-accent" />
+            {tr("tasks_schedule_mode", "Task Start Mode (Flexible)")}
+          </Label>
+          <span className="text-[10px] text-muted-foreground">
+            {tx("Not strict — change anytime", "مرن غير مقيد — يمكنك التغيير في أي وقت")}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setScheduleMode("manual")}
+            className={cn(
+              "p-2.5 rounded-lg border text-left transition-all flex items-start gap-2",
+              scheduleMode === "manual"
+                ? "bg-primary/20 border-primary/50 text-foreground shadow-sm"
+                : "bg-muted/30 border-border/40 text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Hand className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-bold">
+                {tr("tasks_manual_start", "Manual Start")}
+              </p>
+              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
+                {tx(
+                  'Keep in To Do until you click "Start Now" manually',
+                  "تبقى في قيد الانتظار حتى تضغط «ابدأ الآن» يدوياً"
+                )}
+              </p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setScheduleMode("scheduled");
+              if (!scheduledDate) setQuickScheduledDate(1, 9);
+            }}
+            className={cn(
+              "p-2.5 rounded-lg border text-left transition-all flex items-start gap-2",
+              scheduleMode === "scheduled"
+                ? "bg-accent/20 border-accent/50 text-foreground shadow-sm"
+                : "bg-muted/30 border-border/40 text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <CalendarClock className="h-4 w-4 text-accent shrink-0 mt-0.5" />
+            <div>
+              <p className="text-xs font-bold">
+                {tr("tasks_schedule_to_date", "Schedule to Date")}
+              </p>
+              <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
+                {tx(
+                  "Auto-moves To Do → In Progress on scheduled date",
+                  "تنتقل تلقائياً إلى قيد التنفيذ في التاريخ المجدول"
+                )}
+              </p>
+            </div>
+          </button>
+        </div>
+
+        {scheduleMode === "scheduled" && (
+          <div className="space-y-2.5 pt-2 border-t border-border/30 animate-in fade-in duration-200">
+            <div className="flex items-center justify-between flex-wrap gap-1">
+              <span className="text-[11px] font-medium text-accent">
+                {tx(
+                  "When should this task move to In Progress?",
+                  "متى تريد انتقال هذه المهمة إلى قيد التنفيذ؟"
+                )}
+              </span>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => setQuickScheduledDate(0, new Date().getHours())}
+                  className="px-2 py-0.5 rounded text-[10px] bg-muted/60 hover:bg-muted text-foreground border border-border/40"
+                >
+                  {tx("Today", "اليوم")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickScheduledDate(1, 9)}
+                  className="px-2 py-0.5 rounded text-[10px] bg-muted/60 hover:bg-muted text-foreground border border-border/40"
+                >
+                  {tx("Tomorrow 9AM", "غداً 9 ص")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickScheduledDate(3, 9)}
+                  className="px-2 py-0.5 rounded text-[10px] bg-muted/60 hover:bg-muted text-foreground border border-border/40"
+                >
+                  {tx("+3 Days", "+3 أيام")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickScheduledDate(7, 9)}
+                  className="px-2 py-0.5 rounded text-[10px] bg-muted/60 hover:bg-muted text-foreground border border-border/40"
+                >
+                  {tx("Next Week", "الأسبوع القادم")}
+                </button>
+              </div>
+            </div>
+
+            <Input
+              type="datetime-local"
+              value={scheduledDate}
+              onChange={(e) => setScheduledDate(e.target.value)}
+              className="bg-muted/50 border-accent/40 text-xs"
+            />
+
+            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={autoStartOnSchedule}
+                onChange={(e) => setAutoStartOnSchedule(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary"
+              />
+              <span>
+                {tx(
+                  "Automatically transition from To Do to In Progress when scheduled date arrives (you can still start it manually anytime)",
+                  "الانتقال تلقائياً من قيد الانتظار إلى قيد التنفيذ عند حلول التاريخ المجدول (ويمكنك بدؤها يدوياً في أي وقت)"
+                )}
+              </span>
+            </label>
+          </div>
+        )}
+      </div>
+
+      {/* Exact Target Deadline Picker */}
       <PreciseDateTimePicker
         value={deadline}
         onChange={setDeadline}
-        label="Exact Task Deadline (Hour & Minute)"
+        label={tx(
+          "Exact Target Deadline (Hour & Minute)",
+          "الموعد النهائي للمهمة (اليوم والساعة)"
+        )}
       />
 
       {/* Status & Priority */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="status">Status</Label>
+          <Label htmlFor="status">{tx("Current Status", "الحالة الحالية")}</Label>
           <Select value={status} onValueChange={(v) => setStatus(v as TaskStatus)}>
             <SelectTrigger className="bg-muted/50 border-border/50 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(STATUS_LABELS).map(([key, label]) => (
+              {STATUS_KEYS.map((key) => (
                 <SelectItem key={key} value={key}>
-                  {label}
+                  {getStatusLabel(key, lang)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -670,15 +951,15 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="priority">Priority</Label>
+          <Label htmlFor="priority">{tx("Priority", "الأولوية")}</Label>
           <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
             <SelectTrigger className="bg-muted/50 border-border/50 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(PRIORITY_LABELS).map(([key, label]) => (
+              {PRIORITY_KEYS.map((key) => (
                 <SelectItem key={key} value={key}>
-                  {label}
+                  {getPriorityLabel(key, lang)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -689,7 +970,8 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
       {/* Subtask Checklist Creator */}
       <div className="glass rounded-xl p-3 border border-border/40 space-y-2">
         <Label className="text-xs font-semibold flex items-center gap-1.5">
-          <ListTodo className="h-3.5 w-3.5 text-primary" /> Subtasks Checklist
+          <ListTodo className="h-3.5 w-3.5 text-primary" />{" "}
+          {tx("Subtasks Checklist", "قائمة الخطوات الفرعية")}
         </Label>
         <div className="flex gap-2">
           <Input
@@ -701,7 +983,7 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
                 handleAddSubtask();
               }
             }}
-            placeholder="Add a step (e.g. Draft outline)..."
+            placeholder={tx("Add a step (e.g. Draft outline)...", "أضف خطوة فرعية...")}
             className="bg-muted/50 border-border/50 text-xs h-8"
           />
           <Button
@@ -710,7 +992,7 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
             onClick={handleAddSubtask}
             className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 h-8 text-xs"
           >
-            <Plus className="h-3.5 w-3.5 mr-1" /> Add
+            <Plus className="h-3.5 w-3.5 mr-1" /> {tr("action_add", "Add")}
           </Button>
         </div>
 
@@ -738,7 +1020,7 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
       {/* Estimated Time & Tags */}
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
-          <Label htmlFor="est">Est. Minutes</Label>
+          <Label htmlFor="est">{tx("Est. Minutes", "الدقائق المتوقعة")}</Label>
           <div className="relative">
             <Timer className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
@@ -753,14 +1035,16 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="tags">Tags (comma separated)</Label>
+          <Label htmlFor="tags">
+            {tx("Tags (comma separated)", "الوسوم (مفصولة بفواصل)")}
+          </Label>
           <div className="relative">
             <Tag className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               id="tags"
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
-              placeholder="work, urgent, dev"
+              placeholder={tx("work, urgent, dev", "عمل، عاجل، برمجة")}
               className="pl-8 bg-muted/50 border-border/50 text-xs"
             />
           </div>
@@ -772,18 +1056,23 @@ function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
         value={imageUrl}
         onChange={setImageUrl}
         titleQuery={title}
-        label="Task Cover Image / Picture Attachment"
+        label={tx(
+          "Task Cover Image / Picture Attachment",
+          "صورة المهمة / مرفق بصري (اختياري)"
+        )}
       />
 
       <div className="flex gap-2 justify-end pt-4">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {tr("action_cancel", "Cancel")}
         </Button>
         <Button
           type="submit"
           className="bg-primary/20 text-primary border border-primary/30 hover:bg-primary/30 font-semibold"
         >
-          {initialData ? "Update" : "Create"} Task
+          {initialData
+            ? tx("Update Task", "تحديث المهمة")
+            : tx("Create Task", "إنشاء المهمة")}
         </Button>
       </div>
     </form>

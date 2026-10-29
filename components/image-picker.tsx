@@ -138,9 +138,9 @@ export function ImagePicker({
       const img = new Image();
       img.src = event.target?.result as string;
       img.onload = () => {
-        // Resize/compress to max 800px width/height for fast performance
+        // Resize/compress to max 600px width/height for fast performance and compact cloud storage
         const canvas = document.createElement("canvas");
-        const maxDim = 800;
+        const maxDim = 600;
         let width = img.width;
         let height = img.height;
 
@@ -161,7 +161,7 @@ export function ImagePicker({
         const ctx = canvas.getContext("2d");
         ctx?.drawImage(img, 0, 0, width, height);
 
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
         onChange(dataUrl);
         setCustomUrl(dataUrl);
         setIsAutoFilled(false);

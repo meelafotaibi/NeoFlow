@@ -3,9 +3,18 @@
 import { useState } from "react";
 import { GlassCard } from "@/components/glass-card";
 import { useNeoFlow } from "@/lib/store";
+import { useLanguage } from "@/lib/translations";
 import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
-import { TrendingUp, Sparkles, Calendar, CheckCircle2, DollarSign, Clock, Cpu } from "lucide-react";
+import {
+  TrendingUp,
+  Sparkles,
+  Calendar,
+  CheckCircle2,
+  DollarSign,
+  Clock,
+  Cpu,
+} from "lucide-react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -21,13 +30,13 @@ type TimeHorizon = "daily" | "weekly" | "monthly";
 
 export function SavingsSimulator() {
   const { financialGoals, savedAmount, updateSavedAmount } = useNeoFlow();
+  const { tx } = useLanguage();
   const [horizon, setHorizon] = useState<TimeHorizon>("monthly");
   const [periodSavings, setPeriodSavings] = useState<number>(1500);
 
   const activeGoals = financialGoals.filter((g) => !g.isPurchased);
   const totalCost = activeGoals.reduce((sum, g) => sum + g.price, 0);
 
-  // Convert contribution to daily equivalent for precise day/week/month math
   const dailyContribution =
     horizon === "daily"
       ? periodSavings
@@ -35,20 +44,19 @@ export function SavingsSimulator() {
       ? periodSavings / 7
       : periodSavings / 30.4375;
 
-  // Generate 9-period forecast curve using C++ Engine Adapter
   const forecastData = Array.from({ length: 9 }).map((_, periodIndex) => {
     const label =
       horizon === "daily"
         ? periodIndex === 0
-          ? "Today"
-          : `Day ${periodIndex * 5}`
+          ? tx("Today", "اليوم")
+          : `${tx("Day", "يوم")} ${periodIndex * 5}`
         : horizon === "weekly"
         ? periodIndex === 0
-          ? "Today"
-          : `Wk ${periodIndex}`
+          ? tx("Today", "اليوم")
+          : `${tx("Wk", "أسبوع")} ${periodIndex}`
         : periodIndex === 0
-        ? "Today"
-        : `Mo ${periodIndex}`;
+        ? tx("Today", "اليوم")
+        : `${tx("Mo", "شهر")} ${periodIndex}`;
 
     const stepMultiplier = horizon === "daily" ? 5 : 1;
     const currentProjected = savedAmount + periodIndex * periodSavings * stepMultiplier;
@@ -60,7 +68,6 @@ export function SavingsSimulator() {
     };
   });
 
-  // Calculate detailed goal unlock timeline via C++ Engine
   let runningSavings = savedAmount;
   const sortedGoals = [...activeGoals].sort((a, b) => a.price - b.price);
   const goalTimeline = sortedGoals.map((goal) => {
@@ -89,6 +96,12 @@ export function SavingsSimulator() {
     updateSavedAmount(amount);
   };
 
+  const horizonLabels: Record<TimeHorizon, string> = {
+    daily: tx("daily", "يومي"),
+    weekly: tx("weekly", "أسبوعي"),
+    monthly: tx("monthly", "شهري"),
+  };
+
   return (
     <GlassCard glow="cyan" className="relative overflow-hidden border border-accent/30">
       {/* Header */}
@@ -99,19 +112,27 @@ export function SavingsSimulator() {
           </div>
           <div>
             <h3 className="font-bold text-foreground flex items-center gap-1.5 text-base">
-              Savings Forecast & Power Simulator
+              {tx(
+                "Savings Forecast & Power Simulator",
+                "محاكي وتوقعات الادخار الذكي"
+              )}
               <Sparkles className="h-4 w-4 text-accent animate-pulse" />
             </h3>
             <p className="text-xs text-muted-foreground flex items-center gap-1">
               <Cpu className="h-3 w-3 text-accent" />
-              Powered by C++ Analytics Engine (sub-millisecond calculation)
+              {tx(
+                "Powered by C++ Analytics Engine (sub-millisecond calculation)",
+                "مدعوم بمحرك التحليلات فائق السرعة"
+              )}
             </p>
           </div>
         </div>
 
         {/* Quick Balance Presets */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="text-[11px] text-muted-foreground font-medium">Quick Wallet Test:</span>
+          <span className="text-[11px] text-muted-foreground font-medium">
+            {tx("Quick Wallet Test:", "تجربة رصيد سريعة:")}
+          </span>
           <button
             onClick={() => handleSetQuickBalance(10000)}
             className="px-2 py-1 rounded bg-accent/10 hover:bg-accent/20 text-accent text-[11px] border border-accent/20 font-mono font-medium transition-all"
@@ -145,24 +166,30 @@ export function SavingsSimulator() {
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {h}
+                {horizonLabels[h]}
               </button>
             ))}
           </div>
 
           {/* Amount Display & Input */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-muted-foreground font-medium">Saving Rate:</span>
+            <span className="text-xs text-muted-foreground font-medium">
+              {tx("Saving Rate:", "معدل الادخار:")}
+            </span>
             <div className="relative w-36">
               <DollarSign className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 type="number"
                 value={periodSavings}
-                onChange={(e) => setPeriodSavings(Math.max(0, parseFloat(e.target.value) || 0))}
+                onChange={(e) =>
+                  setPeriodSavings(Math.max(0, parseFloat(e.target.value) || 0))
+                }
                 className="pl-7 bg-muted/60 border-border/50 text-xs font-bold text-accent h-8"
               />
             </div>
-            <span className="text-xs font-mono text-muted-foreground">/{horizon.slice(0, 2)}</span>
+            <span className="text-xs font-mono text-muted-foreground">
+              /{horizonLabels[horizon]}
+            </span>
           </div>
         </div>
 
@@ -208,7 +235,7 @@ export function SavingsSimulator() {
               }}
               formatter={(val: unknown) => [
                 `$${Number(val).toLocaleString()}`,
-                "Forecasted Balance",
+                tx("Forecasted Balance", "الرصيد المتوقع"),
               ]}
             />
             <Area
@@ -228,56 +255,59 @@ export function SavingsSimulator() {
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold text-foreground uppercase tracking-wide flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5 text-accent" />
-            Goal Unlock Forecast:
+            {tx("Goal Unlock Forecast:", "توقعات تحقيق الأهداف:")}
           </p>
           <span className="text-[11px] text-muted-foreground font-mono">
-            Wallet Balance: ${savedAmount.toLocaleString()}
+            {tx("Wallet Balance:", "رصيد المحفظة:")} ${savedAmount.toLocaleString()}
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          {goalTimeline.map(({ goal, daysNeeded, weeksNeeded, monthsNeeded, isAlreadyAffordable }) => (
-            <div
-              key={goal.id}
-              className={cn(
-                "glass p-3 rounded-xl flex items-center justify-between border transition-all text-xs",
-                isAlreadyAffordable
-                  ? "border-green-500/40 bg-green-500/10"
-                  : "border-border/40 hover:border-accent/50"
-              )}
-            >
-              <div className="min-w-0 pr-2">
-                <div className="flex items-center gap-1.5">
-                  {isAlreadyAffordable ? (
-                    <CheckCircle2 className="h-4 w-4 text-green-400 shrink-0" />
-                  ) : (
-                    <Clock className="h-4 w-4 text-accent shrink-0" />
-                  )}
-                  <span className="font-bold truncate text-foreground">{goal.name}</span>
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
-                  Cost: ${goal.price.toLocaleString()}
-                </p>
-              </div>
-
-              <div className="text-right shrink-0">
-                {isAlreadyAffordable ? (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-400 border border-green-500/30">
-                    Ready to Buy
-                  </span>
-                ) : (
-                  <div>
-                    <span className="font-bold text-accent text-xs block font-mono">
-                      ~{daysNeeded} days
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-mono block">
-                      ({weeksNeeded} wks / {monthsNeeded} mos)
-                    </span>
-                  </div>
+          {goalTimeline.map(
+            ({ goal, daysNeeded, weeksNeeded, monthsNeeded, isAlreadyAffordable }) => (
+              <div
+                key={goal.id}
+                className={cn(
+                  "glass p-3 rounded-xl flex items-center justify-between border transition-all text-xs",
+                  isAlreadyAffordable
+                    ? "border-green-500/40 bg-green-500/10"
+                    : "border-border/40 hover:border-accent/50"
                 )}
+              >
+                <div className="min-w-0 pr-2">
+                  <div className="flex items-center gap-1.5">
+                    {isAlreadyAffordable ? (
+                      <CheckCircle2 className="h-4 w-4 text-green-400 shrink-0" />
+                    ) : (
+                      <Clock className="h-4 w-4 text-accent shrink-0" />
+                    )}
+                    <span className="font-bold truncate text-foreground">{goal.name}</span>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+                    {tx("Cost:", "التكلفة:")} ${goal.price.toLocaleString()}
+                  </p>
+                </div>
+
+                <div className="text-right shrink-0">
+                  {isAlreadyAffordable ? (
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-green-500/20 text-green-400 border border-green-500/30">
+                      {tx("Ready to Buy", "جاهز للشراء")}
+                    </span>
+                  ) : (
+                    <div>
+                      <span className="font-bold text-accent text-xs block font-mono">
+                        ~{daysNeeded} {tx("days", "أيام")}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground font-mono block">
+                        ({weeksNeeded} {tx("wks", "أسابيع")} / {monthsNeeded}{" "}
+                        {tx("mos", "أشهر")})
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            )
+          )}
         </div>
       </div>
     </GlassCard>
